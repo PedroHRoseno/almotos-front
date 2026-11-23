@@ -24,6 +24,7 @@ import {
   FileText,
   Receipt,
   HandCoins,
+  Megaphone,
 } from "lucide-react";
 import { useFiscalStatus } from "@/lib/fiscal";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ const menuItems = [
   { title: "Documentos", href: "/documentos", icon: FileText },
   { title: "Notas Fiscais", href: "/notas-fiscais", icon: Receipt, hideForFinance: true },
   { title: "Trocas", href: "/trocas", icon: Repeat, hideForFinance: true },
+  { title: "Campanhas", href: "/campanhas", icon: Megaphone, hideForFinance: true },
   { title: "Fluxo de Caixa", href: "/fluxo-caixa", icon: ArrowUpDown, hideForFinance: true },
   { title: "Contas a Receber", href: "/receber", icon: HandCoins, hideForFinance: true },
   { title: "Relatórios", href: "/relatorios", icon: BarChart3, hideForFinance: true },

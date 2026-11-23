@@ -167,6 +167,27 @@ export interface FormVeiculoProps {
   initialCodigoModelo?: string | null;
 }
 
+function fipeBadgeHint(vehicle: Vehicle | null | undefined, consultedNow: boolean): string {
+  if (consultedNow) return "FIPE consultada agora: ao salvar, a data da FIPE é atualizada.";
+  const when = vehicle?.fipeUpdatedAt
+    ? new Date(vehicle.fipeUpdatedAt.endsWith("Z") ? vehicle.fipeUpdatedAt : `${vehicle.fipeUpdatedAt}Z`).toLocaleDateString("pt-BR")
+    : null;
+  switch (vehicle?.fipeBadgeStatus) {
+    case "VISIBLE":
+      return `O selo aparece no catálogo (FIPE conferida em ${when}).`;
+    case "HIDDEN":
+      return "O selo está escondido nesta moto.";
+    case "STALE":
+      return when
+        ? `FIPE conferida em ${when}, há mais de 35 dias: o selo não aparece até ser conferida de novo.`
+        : "FIPE sem data de conferência: o selo não aparece até ser conferida de novo.";
+    case "NOT_BELOW":
+      return "O preço não está ao menos 3% abaixo da FIPE, então o selo não aparece.";
+    default:
+      return "O selo aparece quando o preço fica ao menos 3% abaixo de uma FIPE conferida nos últimos 35 dias.";
+  }
+}
+
 export function FormVeiculo({
   mode = "create",
   vehicle,
@@ -198,6 +219,9 @@ export function FormVeiculo({
   );
   const [fipeConsulta, setFipeConsulta] = useState<FipeConsultaResponse | null>(null);
   const [fipeLoading, setFipeLoading] = useState(false);
+  /** Selo "abaixo da FIPE" na vitrine: esconder nesta moto / FIPE conferida agora. */
+  const [fipeBadgeHidden, setFipeBadgeHidden] = useState<boolean>(Boolean(vehicle?.fipeBadgeHidden));
+  const [fipeCheckedNow, setFipeCheckedNow] = useState(false);
   /** Candidatos FIPE vindos da placa quando não deu para escolher sozinho. */
   const [plateFipeCandidates, setPlateFipeCandidates] = useState<FipeModel[]>([]);
   /** Edição: confirmação antes de sobrescrever com os dados da placa. */
@@ -217,6 +241,8 @@ export function FormVeiculo({
     loadedKeyRef.current = nextKey;
     form.reset(valuesFromVehicle(vehicle));
     setVehicleImageUrls(vehicle.imageUrlList ?? []);
+    setFipeBadgeHidden(Boolean(vehicle.fipeBadgeHidden));
+    setFipeCheckedNow(false);
   }, [form, isEdit, vehicle]);
 
   const watchedPlate = form.watch("licensePlate");
@@ -378,6 +404,8 @@ export function FormVeiculo({
       engineCc: data.engineCc ?? null,
       fuelType: data.fuelType ?? null,
       ncmCode: vehicle?.ncmCode ?? null,
+      fipeBadgeHidden,
+      fipeRefreshed: Boolean(fipeConsulta?.available && fipeConsulta.valor != null) || fipeCheckedNow,
     };
 
     try {
@@ -865,6 +893,33 @@ export function FormVeiculo({
                 form.setValue("suggestedPrice", valor, { shouldDirty: true })
               }
             />
+          </div>
+        )}
+
+        {liveFipeValue != null && (
+          <div className="@lg:col-span-2 space-y-2 rounded-xl border border-line bg-surface px-4 py-3">
+            <p className="text-sm font-medium text-ink">Selo &quot;abaixo da FIPE&quot; no catálogo</p>
+            <p className="text-xs text-ink-subtle">{fipeBadgeHint(vehicle, fipeConsulta?.available === true)}</p>
+            <label className="flex items-center gap-2 text-sm text-ink-muted">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--color-brand,#eb0b0b)]"
+                checked={fipeBadgeHidden}
+                onChange={(e) => setFipeBadgeHidden(e.target.checked)}
+              />
+              Não mostrar o selo nesta moto
+            </label>
+            {isEdit && !(fipeConsulta?.available && fipeConsulta.valor != null) && (
+              <label className="flex items-center gap-2 text-sm text-ink-muted">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--color-brand,#eb0b0b)]"
+                  checked={fipeCheckedNow}
+                  onChange={(e) => setFipeCheckedNow(e.target.checked)}
+                />
+                Conferi este valor na Tabela FIPE deste mês
+              </label>
+            )}
           </div>
         )}
 

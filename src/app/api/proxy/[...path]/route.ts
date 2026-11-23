@@ -188,7 +188,8 @@ async function handleProxy(
       const response = await fetch(targetUrl, {
         method: request.method,
         headers: outHeaders,
-        body: body ? new Uint8Array(body) : undefined,
+        // Corpo vazio (DELETE, POST sem payload) vai sem body: o fetch do Node falhava ("fetch failed").
+        body: body && body.byteLength > 0 ? new Uint8Array(body) : undefined,
         signal: controller.signal,
       });
 

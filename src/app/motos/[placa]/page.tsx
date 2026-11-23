@@ -40,6 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { VehiclePhotoPipeline } from "@/components/vehicle/vehicle-photo-pipeline";
 import { FormVeiculo } from "@/components/forms/form-veiculo";
 import { VehicleFiscalCard } from "@/components/fiscal/vehicle-fiscal-card";
+import { VehiclePromotionCard } from "@/components/vehicle/vehicle-promotion-card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 
 function formatCurrency(value: number): string {
@@ -243,6 +244,9 @@ export default function VeiculoDetailPage() {
   const totalPurchasePrice = activePurchases.reduce((sum, p) => sum + p.purchasePrice, 0);
   const totalSalePrice = activeSales.reduce((sum, s) => sum + s.salePrice, 0);
   const totalCosts = history?.totalCosts ?? 0;
+  const promoCostBasis = isFinance
+    ? null
+    : (isThirdParty ? vehicle.agreedPayout ?? 0 : vehicle.baseCost ?? 0) + totalCosts;
   const derivedProfit = totalSalePrice - (totalPurchasePrice + totalCosts);
   const recordedProfit = activeSales.reduce((sum, s) => sum + (s.storeProfit ?? 0), 0);
   const recordedPayout = activeSales.reduce((sum, s) => sum + (s.payoutAmount ?? 0), 0);
@@ -424,6 +428,16 @@ export default function VeiculoDetailPage() {
           </div>
         </CardContent>
       </Card>
+      )}
+
+      {(isVehicleAvailable(vehicle) || vehicle.promotion) && (
+        <VehiclePromotionCard
+          vehicle={vehicle}
+          vehicleRef={vehicle.id || placa}
+          costBasis={promoCostBasis}
+          readOnly={isFinance}
+          onChanged={fetchPage}
+        />
       )}
 
       {!isFinance && history && (

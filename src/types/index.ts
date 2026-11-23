@@ -206,6 +206,109 @@ export interface Vehicle {
   ncmCode?: string | null;
   /** NCM que a nota vai usar (manual ou pela cilindrada). */
   ncmEffective?: string;
+  /** Quando a FIPE foi conferida (UTC). Sem data ou com mais de 35 dias, o selo não aparece. */
+  fipeUpdatedAt?: string | null;
+  fipeBadgeHidden?: boolean;
+  fipeBadgeStatus?: FipeBadgeStatus;
+  /** Promoção ativa ou agendada (com piso; FINANCE recebe sem piso). */
+  promotion?: VehiclePromotion | null;
+  priceSince?: PriceSince | null;
+}
+
+export type FipeBadgeStatus = "VISIBLE" | "HIDDEN" | "STALE" | "NOT_BELOW" | "NO_FIPE";
+
+export type CampaignTheme = "DEFAULT" | "BLACK_NOVEMBER";
+export type CampaignStatus = "SCHEDULED" | "ACTIVE" | "ENDED";
+
+export interface Campaign {
+  id: string;
+  name: string;
+  label: string;
+  theme: CampaignTheme;
+  startsOn: string;
+  endsOn: string;
+  startsAt: string;
+  endsAt: string;
+  endedAt?: string | null;
+  status: CampaignStatus;
+  vehicleCount: number;
+}
+
+export interface CampaignInput {
+  name: string;
+  label: string;
+  theme: CampaignTheme;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface VehiclePromotion {
+  id: string;
+  campaignId: string;
+  campaignName: string;
+  label: string;
+  theme: CampaignTheme;
+  status: CampaignStatus;
+  startsOn: string;
+  endsOn: string;
+  promoPrice: number;
+  regularPrice: number;
+  referencePrice?: number | null;
+  /** HISTORY: comprovado pelo histórico. DECLARED: declarado por alguém no painel. */
+  referenceSource?: "HISTORY" | "DECLARED" | null;
+  floorPrice?: number | null;
+  createdBy?: string | null;
+}
+
+export interface PromotionInput {
+  campaignId: string;
+  promoPrice: number;
+  floorPrice?: number | null;
+  declaredReferencePrice?: number | null;
+  confirmReference?: boolean;
+}
+
+export interface PriceSince {
+  price?: number | null;
+  since?: string | null;
+  days?: number | null;
+  eligibleForReference: boolean;
+}
+
+export interface CampaignVehicle {
+  vehicleId: string;
+  licensePlate?: string | null;
+  brand: string;
+  modelName: string;
+  modelYear: number;
+  status: VehicleStatus;
+  published: boolean;
+  ownershipKind: OwnershipKind;
+  regularPrice: number;
+  currentPrice?: number | null;
+  promoPrice: number;
+  referencePrice?: number | null;
+  referenceSource?: "HISTORY" | "DECLARED" | null;
+  floorPrice?: number | null;
+  costBasis: number;
+  marginAtPromo: number;
+  belowFloor: boolean;
+  sold: boolean;
+  saleDate?: string | null;
+  salePrice?: number | null;
+  profit?: number | null;
+}
+
+export interface CampaignDetail {
+  campaign: Campaign;
+  summary: {
+    vehicles: number;
+    sold: number;
+    revenue: number;
+    profit: number;
+    marginIfAllSold: number;
+  };
+  items: CampaignVehicle[];
 }
 
 export type FuelType = "GASOLINA" | "ETANOL" | "FLEX" | "ELETRICO";
@@ -239,6 +342,10 @@ export interface VehicleCreate {
   engineCc?: number | null;
   fuelType?: FuelType | null;
   ncmCode?: string | null;
+  /** Omitido mantém o valor atual. */
+  fipeBadgeHidden?: boolean;
+  /** A FIPE foi conferida agora (atualiza a data mesmo sem mudar o valor). */
+  fipeRefreshed?: boolean;
 }
 
 export interface FipeModel {

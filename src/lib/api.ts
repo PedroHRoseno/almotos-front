@@ -1,4 +1,9 @@
 import type {
+  Campaign,
+  CampaignDetail,
+  CampaignInput,
+  PromotionInput,
+  VehiclePromotion,
   Vehicle,
   VehicleCreate,
   Sale,
@@ -349,6 +354,25 @@ export const api = {
     },
   },
 
+  campaigns: {
+    listar: () => request<Campaign[]>("/campaigns"),
+    criar: (body: CampaignInput) =>
+      request<Campaign>("/campaigns", { method: "POST", body: JSON.stringify(body) }),
+    atualizar: (id: string, body: CampaignInput) =>
+      request<Campaign>(`/campaigns/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+    encerrar: (id: string) => request<Campaign>(`/campaigns/${id}/end`, { method: "POST" }),
+    detalhe: (id: string) => request<CampaignDetail>(`/campaigns/${id}`),
+    definirPromocao: (vehicleRef: string, body: PromotionInput) =>
+      request<VehiclePromotion>(`/vehicles/${encodeURIComponent(vehicleRef)}/promotion`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      }),
+    removerPromocao: (vehicleRef: string, campaignId: string) =>
+      request<void>(`/vehicles/${encodeURIComponent(vehicleRef)}/promotion`, {
+        method: "DELETE",
+        params: { campaignId },
+      }),
+  },
   fipe: {
     models: (brand: string, q?: string, limit?: number) =>
       request<FipeModelsResponse>("/fipe/models", {

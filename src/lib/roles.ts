@@ -17,6 +17,7 @@ const FINANCE_BLOCKED_PREFIXES = [
   "/leads",
   "/notas-fiscais",
   "/consulta-placa",
+  "/campanhas",
 ] as const;
 
 export function isFinanceRole(role?: string | null): boolean {
