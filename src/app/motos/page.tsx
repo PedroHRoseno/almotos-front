@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Bike, ChevronLeft, ChevronRight, DollarSign, Eye, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Bike, ChevronLeft, ChevronRight, DollarSign, Eye, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,6 @@ import { DockedForm } from "@/components/layout/form-dock";
 import { FormVeiculo } from "@/components/forms/form-veiculo";
 import { FormVenda } from "@/components/forms/form-venda";
 import { isVehicleAvailable } from "@/lib/vehicle-status";
-import { FilterChip } from "@/components/ui/filter-chip";
 import { api } from "@/lib/api";
 import { formatBRL } from "@/lib/masks";
 import { plateLabel, vehicleKey } from "@/lib/vehicle-ref";
@@ -37,6 +36,7 @@ import { isFinanceRole } from "@/lib/roles";
 import { useAuth } from "@/contexts/AuthContext";
 import type { OwnershipKind, Vehicle } from "@/types";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 const DEFAULT_PAGE_SIZE = 10;
@@ -82,6 +82,18 @@ function FipeStockBadge({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
+function FipeCell({ vehicle }: { vehicle: Vehicle }) {
+  if (vehicle.fipeValue == null || vehicle.fipeDiscountPercentage == null) {
+    return <span className="text-xs text-ink-subtle">—</span>;
+  }
+  return (
+    <div className="flex flex-col items-start gap-1" title={`FIPE: ${formatBRL(vehicle.fipeValue)}`}>
+      <FipeStockBadge vehicle={vehicle} />
+      <span className="text-[11px] tabular-nums text-ink-subtle">{formatBRL(vehicle.fipeValue)}</span>
+    </div>
+  );
+}
+
 function SortableHead({
   label,
   field,
@@ -119,6 +131,47 @@ function SortableHead({
         <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
       </button>
     </TableHead>
+  );
+}
+
+function SegmentedFilter<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-ink-subtle">{label}</span>
+      <div
+        role="group"
+        aria-label={`Filtrar ${label.toLowerCase()}`}
+        className="inline-flex h-9 items-center rounded-full border border-line bg-surface/60 p-0.5"
+      >
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(opt.value)}
+              className={cn(
+                "h-full whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-200",
+                active ? "bg-brand/15 text-brand" : "text-ink-muted hover:text-ink"
+              )}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -229,6 +282,16 @@ export default function MotosPage() {
     ownershipFilter !== "TODOS" ||
     sort !== DEFAULT_SORT;
 
+  const clearFilters = () => {
+    setSearchTerm("");
+    setDebouncedSearchTerm("");
+    setStockFilter("TODOS");
+    setPublishedFilter("TODOS");
+    setOwnershipFilter("TODOS");
+    setSort(DEFAULT_SORT);
+    setPage(0);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -253,157 +316,102 @@ export default function MotosPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
             <Input
-              placeholder="Buscar por placa, marca ou modelo…"
+              placeholder="Buscar por placa, marca, modelo ou ano (ex.: Pop 2025)…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9"
             />
           </div>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar estoque">
-              <FilterChip
-                active={stockFilter === "TODOS"}
-                onClick={() => {
-                  setStockFilter("TODOS");
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+              <SegmentedFilter
+                label="Estoque"
+                value={stockFilter}
+                onChange={(v) => {
+                  setStockFilter(v);
                   setPage(0);
                 }}
-              >
-                Todos
-              </FilterChip>
-              <FilterChip
-                active={stockFilter === "SIM"}
-                onClick={() => {
-                  setStockFilter("SIM");
+                options={[
+                  { value: "TODOS", label: "Todos" },
+                  { value: "SIM", label: "Em estoque" },
+                  { value: "NAO", label: "Fora" },
+                ]}
+              />
+              <SegmentedFilter
+                label="Catálogo"
+                value={publishedFilter}
+                onChange={(v) => {
+                  setPublishedFilter(v);
                   setPage(0);
                 }}
-              >
-                Em estoque
-              </FilterChip>
-              <FilterChip
-                active={stockFilter === "NAO"}
-                onClick={() => {
-                  setStockFilter("NAO");
+                options={[
+                  { value: "TODOS", label: "Todas" },
+                  { value: "PUBLICADOS", label: "Publicadas" },
+                  { value: "NAO_PUBLICADOS", label: "Não publicadas" },
+                ]}
+              />
+              <SegmentedFilter
+                label="Origem"
+                value={ownershipFilter}
+                onChange={(v) => {
+                  setOwnershipFilter(v);
                   setPage(0);
                 }}
-              >
-                Fora de estoque
-              </FilterChip>
+                options={[
+                  { value: "TODOS", label: "Todas" },
+                  { value: "OWN", label: "Próprias" },
+                  { value: "THIRD_PARTY", label: "De terceiro" },
+                ]}
+              />
             </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar catálogo">
-              <FilterChip
-                active={publishedFilter === "TODOS"}
-                onClick={() => {
-                  setPublishedFilter("TODOS");
-                  setPage(0);
-                }}
-              >
-                Todas
-              </FilterChip>
-              <FilterChip
-                active={publishedFilter === "PUBLICADOS"}
-                onClick={() => {
-                  setPublishedFilter("PUBLICADOS");
-                  setPage(0);
-                }}
-              >
-                Publicadas
-              </FilterChip>
-              <FilterChip
-                active={publishedFilter === "NAO_PUBLICADOS"}
-                onClick={() => {
-                  setPublishedFilter("NAO_PUBLICADOS");
-                  setPage(0);
-                }}
-              >
-                Não publicadas
-              </FilterChip>
-            </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar propriedade">
-              <FilterChip
-                active={ownershipFilter === "TODOS"}
-                onClick={() => {
-                  setOwnershipFilter("TODOS");
-                  setPage(0);
-                }}
-              >
-                Todas as origens
-              </FilterChip>
-              <FilterChip
-                active={ownershipFilter === "OWN"}
-                onClick={() => {
-                  setOwnershipFilter("OWN");
-                  setPage(0);
-                }}
-              >
-                Próprias
-              </FilterChip>
-              <FilterChip
-                active={ownershipFilter === "THIRD_PARTY"}
-                onClick={() => {
-                  setOwnershipFilter("THIRD_PARTY");
-                  setPage(0);
-                }}
-              >
-                De terceiro
-              </FilterChip>
-            </div>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <Select
-                value={sort}
-                onValueChange={(value) => applySort(value)}
-              >
-                <SelectTrigger className="w-full sm:w-[220px]" aria-label="Ordenar listagem">
-                  <SelectValue placeholder="Ordenar" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Cadastro</SelectLabel>
-                    <SelectItem value="createdAt,desc">Mais recente</SelectItem>
-                    <SelectItem value="createdAt,asc">Mais antiga</SelectItem>
-                  </SelectGroup>
-                  <SelectGroup>
-                    <SelectLabel>Preço e km</SelectLabel>
-                    <SelectItem value="suggestedPrice,desc">Maior preço</SelectItem>
-                    <SelectItem value="suggestedPrice,asc">Menor preço</SelectItem>
-                    <SelectItem value="kilometersDriven,asc">Menor km</SelectItem>
-                    <SelectItem value="kilometersDriven,desc">Maior km</SelectItem>
-                  </SelectGroup>
-                  <SelectGroup>
-                    <SelectLabel>Ano</SelectLabel>
-                    <SelectItem value="modelYear,desc">Ano modelo mais novo</SelectItem>
-                    <SelectItem value="modelYear,asc">Ano modelo mais antigo</SelectItem>
-                    <SelectItem value="manufactureYear,desc">Ano fabricação mais novo</SelectItem>
-                    <SelectItem value="manufactureYear,asc">Ano fabricação mais antigo</SelectItem>
-                  </SelectGroup>
-                  <SelectGroup>
-                    <SelectLabel>Alfabética</SelectLabel>
-                    <SelectItem value="licensePlate,asc">Placa A–Z</SelectItem>
-                    <SelectItem value="licensePlate,desc">Placa Z–A</SelectItem>
-                    <SelectItem value="brand,asc">Marca A–Z</SelectItem>
-                    <SelectItem value="brand,desc">Marca Z–A</SelectItem>
-                    <SelectItem value="modelName,asc">Modelo A–Z</SelectItem>
-                    <SelectItem value="modelName,desc">Modelo Z–A</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <Select
-                value={String(pageSize)}
-                onValueChange={(v) => {
-                  setPageSize(Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]);
-                  setPage(0);
-                }}
-              >
-                <SelectTrigger className="w-full sm:w-[140px]">
-                  <SelectValue placeholder="Por página" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAGE_SIZE_OPTIONS.map((n) => (
-                    <SelectItem key={n} value={String(n)}>
-                      {n} por página
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-ink-subtle">Ordenar por</span>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <Select
+                  value={sort}
+                  onValueChange={(value) => applySort(value)}
+                >
+                  <SelectTrigger className="h-9 w-full sm:w-[220px]" aria-label="Ordenar listagem">
+                    <SelectValue placeholder="Ordenar" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectLabel>Cadastro</SelectLabel>
+                      <SelectItem value="createdAt,desc">Mais recente</SelectItem>
+                      <SelectItem value="createdAt,asc">Mais antiga</SelectItem>
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel>Preço e km</SelectLabel>
+                      <SelectItem value="suggestedPrice,desc">Maior preço</SelectItem>
+                      <SelectItem value="suggestedPrice,asc">Menor preço</SelectItem>
+                      <SelectItem value="kilometersDriven,asc">Menor km</SelectItem>
+                      <SelectItem value="kilometersDriven,desc">Maior km</SelectItem>
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel>Ano</SelectLabel>
+                      <SelectItem value="modelYear,desc">Ano modelo mais novo</SelectItem>
+                      <SelectItem value="modelYear,asc">Ano modelo mais antigo</SelectItem>
+                      <SelectItem value="manufactureYear,desc">Ano fabricação mais novo</SelectItem>
+                      <SelectItem value="manufactureYear,asc">Ano fabricação mais antigo</SelectItem>
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel>Alfabética</SelectLabel>
+                      <SelectItem value="licensePlate,asc">Placa A–Z</SelectItem>
+                      <SelectItem value="licensePlate,desc">Placa Z–A</SelectItem>
+                      <SelectItem value="brand,asc">Marca A–Z</SelectItem>
+                      <SelectItem value="brand,desc">Marca Z–A</SelectItem>
+                      <SelectItem value="modelName,asc">Modelo A–Z</SelectItem>
+                      <SelectItem value="modelName,desc">Modelo Z–A</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {hasActiveFilters && (
+                  <Button variant="ghost" size="sm" className="h-9 shrink-0" onClick={clearFilters}>
+                    <X className="mr-1 h-4 w-4" />
+                    Limpar filtros
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -424,15 +432,7 @@ export default function MotosPage() {
               {hasActiveFilters && (
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setSearchTerm("");
-                    setDebouncedSearchTerm("");
-                    setStockFilter("TODOS");
-                    setPublishedFilter("TODOS");
-                    setOwnershipFilter("TODOS");
-                    setSort(DEFAULT_SORT);
-                    setPage(0);
-                  }}
+                  onClick={clearFilters}
                 >
                   Limpar filtros
                 </Button>
@@ -480,6 +480,7 @@ export default function MotosPage() {
                       className="text-right"
                       defaultDir="desc"
                     />
+                    <TableHead className="w-28">vs FIPE</TableHead>
                     <TableHead className="w-28">Origem</TableHead>
                     <TableHead className="w-28">Estoque</TableHead>
                     <TableHead className="w-28">Ações</TableHead>
@@ -524,8 +525,10 @@ export default function MotosPage() {
                           <span className="tabular-nums">
                             {v.suggestedPrice != null ? formatBRL(v.suggestedPrice) : "—"}
                           </span>
-                          <FipeStockBadge vehicle={v} />
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <FipeCell vehicle={v} />
                       </TableCell>
                       <TableCell className="text-xs">
                         {v.ownershipKind === "THIRD_PARTY"
