@@ -46,6 +46,7 @@ const STATUS: Record<Campaign["status"], { label: string; variant: "success" | "
 };
 
 const THEMES: { value: CampaignTheme; label: string }[] = [
+  { value: "NATAL", label: "Natal (vermelho com neve e branco)" },
   { value: "BLACK_NOVEMBER", label: "Black November (preto e dourado)" },
   { value: "DEFAULT", label: "Padrão (vermelho da marca)" },
 ];

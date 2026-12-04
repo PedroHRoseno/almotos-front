@@ -217,7 +217,7 @@ export interface Vehicle {
 
 export type FipeBadgeStatus = "VISIBLE" | "HIDDEN" | "STALE" | "NOT_BELOW" | "NO_FIPE";
 
-export type CampaignTheme = "DEFAULT" | "BLACK_NOVEMBER";
+export type CampaignTheme = "DEFAULT" | "BLACK_NOVEMBER" | "NATAL";
 export type CampaignStatus = "SCHEDULED" | "ACTIVE" | "ENDED";
 
 export interface Campaign {
