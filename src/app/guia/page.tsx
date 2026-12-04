@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bike, Users, ShoppingBag, ShoppingCart, Repeat, ArrowUpDown, BarChart3, Wallet, AlertCircle } from "lucide-react";
+import { BookOpen, Bike, Users, ShoppingBag, ShoppingCart, Repeat, ArrowUpDown, BarChart3, Wallet, AlertCircle, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -45,6 +45,20 @@ export default function GuiaPage() {
               Cadastre contatos antes de registrar compras ou vendas. CPF/CNPJ é opcional. A mesma pessoa pode comprar, vender ou deixar moto em consignação — o papel vem da transação, não de uma categoria no cadastro.
             </p>
             <Badge variant="secondary">Recomendado cadastrar primeiro</Badge>
+          </section>
+
+          <section>
+            <h3 className="font-semibold flex items-center gap-2 mb-2">
+              <Sparkles className="h-5 w-5" />
+              Consultor Yuki
+            </h3>
+            <p className="text-sm text-muted-foreground mb-2">
+              Chat de IA (a aba Consultor Yuki) com os números da loja: prioridade de venda, motos paradas, espaço para desconto (respeitando a margem mínima e o piso da campanha), preço FIPE de um modelo, histórico de vendas, placa e resumo financeiro. As conversas ficam salvas só para você.
+            </p>
+            <p className="text-sm text-muted-foreground mb-2">
+              Ele <strong>só lê</strong>: não muda preço, promoção nem cadastro. A consulta de placa de fora da loja custa R$ 0,10 e só acontece depois que você clica em confirmar. Ele não mostra CPF, telefone nem endereço de contatos.
+            </p>
+            <Badge variant="secondary">ADMIN e USER</Badge>
           </section>
 
           <section>

@@ -58,6 +58,11 @@ import type {
   ReceivableFilter,
   ReceivableSummary,
 } from "@/types";
+import type {
+  CopilotConversation,
+  CopilotConversationDetail,
+  CopilotMessage,
+} from "@/lib/copilot";
 import {
   clearStoredAuth,
   getValidStoredToken,
@@ -792,6 +797,30 @@ export const api = {
     cancelar: (id: string) =>
       request<VehicleInterest>(`/vehicles/interests/${encodeURIComponent(id)}/cancel`, {
         method: "PATCH",
+      }),
+  },
+  /** Copiloto (ADR-006): conversas salvas no SoR. O chat em si vai por /api/copiloto/chat. */
+  copilot: {
+    listar: (q?: string) =>
+      request<CopilotConversation[]>("/assistant/conversations", q?.trim() ? { params: { q: q.trim() } } : {}),
+    criar: (title?: string) =>
+      request<CopilotConversation>("/assistant/conversations", {
+        method: "POST",
+        body: JSON.stringify(title ? { title } : {}),
+      }),
+    obter: (id: string) =>
+      request<CopilotConversationDetail>(`/assistant/conversations/${encodeURIComponent(id)}`),
+    atualizar: (id: string, body: { title?: string; pinned?: boolean }) =>
+      request<CopilotConversation>(`/assistant/conversations/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    apagar: (id: string) =>
+      request<void>(`/assistant/conversations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    feedback: (messageId: string, value: 1 | -1, note?: string) =>
+      request<CopilotMessage>(`/assistant/messages/${encodeURIComponent(messageId)}/feedback`, {
+        method: "POST",
+        body: JSON.stringify({ value, note }),
       }),
   },
 };

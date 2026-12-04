@@ -25,6 +25,7 @@ import {
   Receipt,
   HandCoins,
   Megaphone,
+  Sparkles,
 } from "lucide-react";
 import { useFiscalStatus } from "@/lib/fiscal";
 import { cn } from "@/lib/utils";
@@ -35,9 +36,11 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LogOut } from "lucide-react";
 import { useState, useEffect } from "react";
 import { homePathForRole, isFinanceRole } from "@/lib/roles";
+import { isCopilotEnabledFor } from "@/lib/copilot";
 
 const menuItems = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard, hideForFinance: true },
+  { title: "Consultor Yuki", href: "/copiloto", icon: Sparkles, hideForFinance: true, copilot: true },
   { title: "Veículos", href: "/motos", icon: Bike },
   { title: "Consulta Placa", href: "/consulta-placa", icon: ScanSearch, hideForFinance: true },
   { title: "Consulta FIPE", href: "/consulta-fipe", icon: BadgeDollarSign },
@@ -63,7 +66,10 @@ export function AppSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isFinance = isFinanceRole(user?.role);
   const homeHref = homePathForRole(user?.role);
-  const visibleMenuItems = menuItems.filter((item) => !(isFinance && item.hideForFinance));
+  const copilotEnabled = isCopilotEnabledFor(user?.role);
+  const visibleMenuItems = menuItems.filter(
+    (item) => !(isFinance && item.hideForFinance) && (!("copilot" in item) || copilotEnabled)
+  );
   const { info: fiscalInfo, reload: reloadFiscal } = useFiscalStatus(Boolean(user) && !isFinance);
   const pendingDivergences = fiscalInfo?.pendingDivergences ?? 0;
 
