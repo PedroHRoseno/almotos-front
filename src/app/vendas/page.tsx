@@ -43,6 +43,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { FiscalCell } from "@/components/fiscal/fiscal-cell";
 import { FiscalSheet } from "@/components/fiscal/fiscal-sheet";
 import { refreshFiscalStatus, useFiscalSummary } from "@/lib/fiscal";
+import { plateLabel } from "@/lib/vehicle-ref";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -258,7 +259,7 @@ export default function VendasPage() {
                               {sale.vehicleBrand} {sale.vehicleModel}
                             </div>
                             <div className="text-xs md:text-sm text-muted-foreground font-mono">
-                              {sale.vehicleLicensePlate}
+                              {plateLabel(sale.vehicleLicensePlate, sale.vehicleInternalCode)}
                             </div>
                           </div>
                         </TableCell>
@@ -441,7 +442,7 @@ export default function VendasPage() {
               )}
               {saleToDelete && (
                 <div className="mt-2 p-2 bg-muted rounded text-xs">
-                  <div><strong>Veículo:</strong> {saleToDelete.vehicleBrand} {saleToDelete.vehicleModel} - {saleToDelete.vehicleLicensePlate}</div>
+                  <div><strong>Veículo:</strong> {saleToDelete.vehicleBrand} {saleToDelete.vehicleModel} - {plateLabel(saleToDelete.vehicleLicensePlate, saleToDelete.vehicleInternalCode)}</div>
                   <div><strong>Cliente:</strong> {saleToDelete.partnerName}</div>
                   <div><strong>Valor:</strong> {formatCurrency(saleToDelete.salePrice)}</div>
                 </div>

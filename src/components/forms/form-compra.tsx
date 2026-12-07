@@ -39,7 +39,7 @@ export function FormCompra({ onSuccess, insideModal, defaultVehiclePlate }: Form
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [veiculos, setVeiculos] = useState<
-    Array<{ id?: string; licensePlate: string | null; brand: string; modelName: string }>
+    Array<{ id?: string; licensePlate: string | null; internalCode?: string | null; brand: string; modelName: string }>
   >([]);
   const [loadingVeiculos, setLoadingVeiculos] = useState(true);
   const [modalParceiroOpen, setModalParceiroOpen] = useState(false);
@@ -101,11 +101,11 @@ export function FormCompra({ onSuccess, insideModal, defaultVehiclePlate }: Form
   const veiculoOptions = useMemo(
     () =>
       [...veiculos]
-        .sort((a, b) => plateLabel(a.licensePlate).localeCompare(plateLabel(b.licensePlate)))
+        .sort((a, b) => plateLabel(a.licensePlate, a.internalCode).localeCompare(plateLabel(b.licensePlate, b.internalCode)))
         .map((v) => ({
           value: vehicleKey(v),
-          label: `${v.brand} ${v.modelName} - ${plateLabel(v.licensePlate)}`,
-          searchText: `${v.brand} ${v.modelName} ${v.licensePlate ?? ""}`,
+          label: `${v.brand} ${v.modelName} - ${plateLabel(v.licensePlate, v.internalCode)}`,
+          searchText: `${v.brand} ${v.modelName} ${v.licensePlate ?? ""} ${v.internalCode ?? ""}`,
         })),
     [veiculos]
   );

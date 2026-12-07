@@ -35,6 +35,10 @@ const defaultValues: Partial<TrocaFormData> = {
   tradeInEvaluation: undefined,
   customerId: "",
   paymentMethod: "",
+  consigned: false,
+  payoutId: "",
+  payoutAmount: undefined,
+  incomingDestination: "STORE",
 };
 
 export interface FormTrocaProps {
@@ -78,6 +82,41 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
     [veiculos]
   );
   const prefilledSaidaPlate = useRef<string>("");
+  const saidaVehicle = useMemo(
+    () => disponiveis.find((v) => vehicleKey(v) === saidaPlaca),
+    [disponiveis, saidaPlaca]
+  );
+  const isConsigned = (saidaVehicle?.ownershipKind ?? "OWN") === "THIRD_PARTY";
+  const agreedPayout = saidaVehicle?.agreedPayout ?? 0;
+  const payoutAmount = form.watch("payoutAmount") ?? 0;
+  const incomingDestination = form.watch("incomingDestination") ?? "STORE";
+  const [profitShare, setProfitShare] = useState<number>(0);
+  const tradeMargin = salePriceLoja - agreedPayout;
+  const storeProfit = salePriceLoja - payoutAmount;
+  const payoutCash =
+    incomingDestination === "OWNER" ? Math.max(payoutAmount - tradeInEvaluation, 0) : payoutAmount;
+
+  useEffect(() => {
+    form.setValue("consigned", isConsigned);
+    if (isConsigned && saidaVehicle) {
+      form.setValue("payoutId", saidaVehicle.ownerId || "");
+      form.setValue("payoutAmount", saidaVehicle.agreedPayout ?? 0);
+      form.setValue("incomingDestination", "STORE");
+      setProfitShare(0);
+    } else {
+      form.setValue("payoutId", "");
+      form.setValue("payoutAmount", undefined);
+      form.setValue("incomingDestination", "STORE");
+    }
+  }, [form, isConsigned, saidaVehicle]);
+
+  const applyProfitShare = (percent: number) => {
+    setProfitShare(percent);
+    const share = Math.max(tradeMargin, 0) * (percent / 100);
+    form.setValue("payoutAmount", Math.round((agreedPayout + share) * 100) / 100, {
+      shouldValidate: true,
+    });
+  };
 
   useEffect(() => {
     if (defaultSaidaPlate) {
@@ -110,8 +149,8 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
     () =>
       veiculos.map((v) => ({
         value: vehicleKey(v),
-        label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate)}`,
-        searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.color}`,
+        label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate, v.internalCode)}`,
+        searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.internalCode ?? ""} ${v.chassis ?? ""} ${v.color}`,
       })),
     [veiculos]
   );
@@ -123,8 +162,8 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
         .filter((v) => vehicleKey(v) !== entradaPlaca)
         .map((v) => ({
           value: vehicleKey(v),
-          label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate)}`,
-          searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.color}`,
+          label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate, v.internalCode)}`,
+          searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.internalCode ?? ""} ${v.chassis ?? ""} ${v.color}`,
         })),
     [disponiveis, entradaPlaca]
   );
@@ -145,6 +184,13 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
         tradeInEvaluation: data.tradeInEvaluation,
         customerId: data.customerId.trim(),
         paymentMethod: data.paymentMethod || null,
+        ...(data.consigned && data.payoutId
+          ? {
+              payoutPartner: { id: data.payoutId },
+              payoutAmount: data.payoutAmount ?? 0,
+              incomingDestination: data.incomingDestination ?? "STORE",
+            }
+          : {}),
       };
 
       await api.exchanges.realizar(payload);
@@ -159,7 +205,7 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
   };
 
   const renderVeiculoLabel = (v: Vehicle) =>
-    `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate)}`;
+    `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate, v.internalCode)}`;
 
   const formContent = (
     <form onSubmit={form.handleSubmit(onSubmit)} className="@container min-w-0 space-y-6">
@@ -325,6 +371,127 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
               </FormField>
             )}
           </div>
+
+          {isConsigned && (
+            <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
+              <div>
+                <p className="font-medium text-ink">Moto consignada</p>
+                <p className="text-sm text-ink-muted">
+                  {saidaVehicle?.ownerName ? `Dono: ${saidaVehicle.ownerName}. ` : ""}
+                  Repasse combinado: {formatBRL(agreedPayout)}. Margem da troca:{" "}
+                  {formatBRL(tradeMargin)}.
+                </p>
+              </div>
+              <div className="grid min-w-0 gap-4 @lg:grid-cols-2">
+                <FormField
+                  name="payoutId"
+                  label="Quem recebe o repasse"
+                  required
+                  error={form.formState.errors.payoutId}
+                >
+                  <Controller
+                    control={form.control}
+                    name="payoutId"
+                    render={({ field }) => (
+                      <ContactPicker
+                        value={field.value || ""}
+                        onValueChange={(id) => field.onChange(id)}
+                        placeholder="Dono ou corretor..."
+                        error={!!form.formState.errors.payoutId}
+                      />
+                    )}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">Padrão: dono da moto.</p>
+                </FormField>
+                <FormField
+                  name="payoutAmount"
+                  label="Repasse total ao dono"
+                  required
+                  error={form.formState.errors.payoutAmount}
+                >
+                  <Controller
+                    control={form.control}
+                    name="payoutAmount"
+                    render={({ field }) => (
+                      <CurrencyInput
+                        id="payoutAmount"
+                        placeholder="R$ 0,00"
+                        value={field.value ?? undefined}
+                        onValueChange={(value) => {
+                          setProfitShare(-1);
+                          field.onChange(value);
+                        }}
+                        onBlur={field.onBlur}
+                        error={!!form.formState.errors.payoutAmount}
+                      />
+                    )}
+                  />
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Dividir o lucro com o dono:</span>
+                    {[0, 50, 100].map((percent) => (
+                      <Button
+                        key={percent}
+                        type="button"
+                        size="sm"
+                        variant={profitShare === percent ? "default" : "outline"}
+                        onClick={() => applyProfitShare(percent)}
+                        disabled={tradeMargin <= 0 && percent > 0}
+                      >
+                        {percent === 0 ? "Só o combinado" : `${percent}%`}
+                      </Button>
+                    ))}
+                  </div>
+                </FormField>
+                <FormField name="incomingDestination" label="A moto que entra fica com">
+                  <Controller
+                    control={form.control}
+                    name="incomingDestination"
+                    render={({ field }) => (
+                      <div className="flex flex-wrap gap-2" role="radiogroup">
+                        {(
+                          [
+                            ["STORE", "A loja"],
+                            ["OWNER", saidaVehicle?.ownerName ? `${saidaVehicle.ownerName} (consignada)` : "O dono (consignada)"],
+                          ] as const
+                        ).map(([value, label]) => (
+                          <Button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={field.value === value}
+                            variant={field.value === value ? "default" : "outline"}
+                            onClick={() => field.onChange(value)}
+                          >
+                            {label}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {incomingDestination === "OWNER"
+                      ? "Entra consignada no nome do dono, valendo a avaliação. Abate do repasse."
+                      : "Entra como moto da loja, com custo igual à avaliação."}
+                  </p>
+                </FormField>
+              </div>
+              <div className="grid gap-2 text-sm @lg:grid-cols-2">
+                <div className="rounded-lg border border-line p-3">
+                  <p className="text-ink-muted">Lucro da loja</p>
+                  <p className="text-lg font-semibold text-ink">{formatBRL(storeProfit)}</p>
+                </div>
+                <div className="rounded-lg border border-line p-3">
+                  <p className="text-ink-muted">Repasse em dinheiro ao dono</p>
+                  <p className="text-lg font-semibold text-ink">{formatBRL(payoutCash)}</p>
+                  {incomingDestination === "OWNER" && (
+                    <p className="text-xs text-ink-muted">
+                      {formatBRL(payoutAmount)} − moto que entra {formatBRL(tradeInEvaluation)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div
             className={`rounded-xl border p-3 text-sm ${

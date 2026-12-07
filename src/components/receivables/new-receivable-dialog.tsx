@@ -25,7 +25,7 @@ import { plateLabel } from "@/lib/vehicle-ref";
 import type { ReceivableAccount, Vehicle } from "@/types";
 
 function vehicleLabel(item: Vehicle): string {
-  return `${item.brand.replace(/_/g, " ")} ${item.modelName} (${item.modelYear}) - ${plateLabel(item.licensePlate)}`;
+  return `${item.brand.replace(/_/g, " ")} ${item.modelName} (${item.modelYear}) - ${plateLabel(item.licensePlate, item.internalCode)}`;
 }
 
 export function NewReceivableDialog({

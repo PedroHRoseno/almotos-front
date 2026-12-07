@@ -172,6 +172,8 @@ export interface VehicleTag {
 export interface Vehicle {
   id?: string;
   licensePlate: string | null;
+  /** Código no lugar da placa (SP-0001), gerado para moto sem placa. */
+  internalCode?: string | null;
   brand: string;
   modelName: string;
   codigoFipe?: string | null;
@@ -533,6 +535,7 @@ export interface SaleResponse {
   baseCost?: number | null;
   /** Código tPag da NF-e (17 = PIX...). */
   paymentMethod?: string | null;
+  vehicleInternalCode?: string | null;
 }
 
 /** Payload para criar venda – POST /sales. Back-end preenche saleDate. */
@@ -585,6 +588,7 @@ export interface PurchaseResponse {
   purchasePrice: number;
   purchaseDate: string;
   status: TransactionStatus;
+  vehicleInternalCode?: string | null;
 }
 
 /** Payload para criar compra – POST /purchases */
@@ -613,7 +617,14 @@ export interface TrocaInput {
   customerDocument?: string;
   /** Como o cliente pagou a diferença (tPag). */
   paymentMethod?: string | null;
+  /** Moto que sai consignada: quem recebe e quanto (total). */
+  payoutPartner?: PartnerRef;
+  payoutAmount?: number;
+  /** STORE: moto que entra fica com a loja. OWNER: entra consignada no nome do dono. */
+  incomingDestination?: IncomingDestination;
 }
+
+export type IncomingDestination = "STORE" | "OWNER";
 
 /** DTO de resposta de troca do backend */
 export interface ExchangeResponse {
@@ -633,6 +644,19 @@ export interface ExchangeResponse {
   exchangeDate: string;
   status: TransactionStatus;
   paymentMethod?: string | null;
+  vehicleEntradaInternalCode?: string | null;
+  vehicleSaidaInternalCode?: string | null;
+  ownershipKind?: OwnershipKind;
+  ownerId?: string | null;
+  ownerName?: string | null;
+  payoutId?: string | null;
+  payoutDocument?: string | null;
+  payoutName?: string | null;
+  payoutAmount?: number;
+  /** Parte do repasse paga em dinheiro (repasse − moto que entrou no nome do dono). */
+  payoutCashAmount?: number;
+  storeProfit?: number | null;
+  incomingDestination?: IncomingDestination;
 }
 
 /** Payload para editar troca – PUT /exchanges/{id} */
@@ -686,6 +710,7 @@ export interface FinancialReport {
 export interface ContactReportSale {
   id: number;
   vehicleLicensePlate: string;
+  vehicleInternalCode?: string | null;
   vehicleBrand: string;
   vehicleModel: string;
   buyerId?: string;
@@ -986,6 +1011,7 @@ export interface ReceivableAccount {
     brand: string;
     modelName: string;
     licensePlate: string | null;
+    internalCode?: string | null;
     manufactureYear: number;
     modelYear: number;
     color: string;

@@ -267,7 +267,7 @@ export default function VeiculoDetailPage() {
               {vehicle.modelName}
             </h1>
             <p className="text-sm md:text-base text-ink-muted tabular-nums">
-              Placa: {plateLabel(vehicle.licensePlate)}
+              Placa: {plateLabel(vehicle.licensePlate, vehicle.internalCode)}
               {isFinance
                 ? null
                 : isThirdParty

@@ -50,7 +50,7 @@ const fiscalVehicleFields = {
     .refine((value) => !value || /^\d{8}$/.test(value.replace(/\D/g, "")), "NCM deve ter 8 dígitos"),
 };
 
-/** Schema de validação para cadastro de Veículo (POST /vehicles). Placa vazia vale para elétrica. */
+/** Schema de validação para cadastro de Veículo (POST /vehicles). Placa vazia = moto sem placa (o form confirma). */
 export const veiculoSchema = z.object({
   licensePlate: z.string().optional().or(z.literal("")).nullable(),
   brand: z
@@ -179,8 +179,40 @@ export const trocaSchema = z
       .min(1, "Selecione o contato do cliente nesta troca")
       .refine((value) => value !== "__NONE__", "Selecione o contato do cliente nesta troca"),
     paymentMethod: z.string().optional().or(z.literal("")),
+    /** Só quando a moto que sai é consignada. */
+    consigned: z.boolean().optional(),
+    payoutId: z.string().optional().or(z.literal("")),
+    payoutAmount: z.number().min(0, "Repasse não pode ser negativo").optional().nullable(),
+    incomingDestination: z.enum(["STORE", "OWNER"]).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.consigned) {
+      if (!data.payoutId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["payoutId"],
+          message: "Selecione quem recebe o repasse",
+        });
+      }
+      if (data.payoutAmount == null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["payoutAmount"],
+          message: "Informe o repasse ao dono",
+        });
+      }
+      if (
+        data.incomingDestination === "OWNER" &&
+        data.payoutAmount != null &&
+        data.payoutAmount < (data.tradeInEvaluation ?? 0)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["payoutAmount"],
+          message: "A moto que entra vale mais que o repasse. Aumente o repasse ou deixe a moto com a loja.",
+        });
+      }
+    }
     if (!data.veiculoEntradaLicensePlate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

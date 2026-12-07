@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { ContactReport, FinancialReport, OwnershipKind } from "@/types";
 import { ContactPicker } from "@/components/forms/contact-picker";
+import { plateLabel } from "@/lib/vehicle-ref";
 
 
 function formatCurrency(value: number): string {
@@ -297,7 +298,7 @@ export default function RelatoriosPage() {
               contactReport.sales.map((sale) => (
                 <div key={sale.id} className="flex justify-between rounded-md border px-3 py-2 text-sm">
                   <span>
-                    {sale.vehicleBrand} {sale.vehicleModel} · {sale.vehicleLicensePlate}
+                    {sale.vehicleBrand} {sale.vehicleModel} · {plateLabel(sale.vehicleLicensePlate, sale.vehicleInternalCode)}
                   </span>
                   <span className="text-muted-foreground">
                     {formatCurrency(sale.salePrice)} · repasse {formatCurrency(sale.payoutAmount)}

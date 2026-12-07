@@ -43,6 +43,7 @@ import { api } from "@/lib/api";
 import { formatDocumentOrDash } from "@/lib/masks";
 import type { PurchaseResponse } from "@/types";
 import { FormCompra } from "@/components/forms/form-compra";
+import { plateLabel } from "@/lib/vehicle-ref";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -259,7 +260,7 @@ export default function ComprasPage() {
                               {purchase.vehicleBrand} {purchase.vehicleModel}
                             </div>
                             <div className="text-xs md:text-sm text-muted-foreground font-mono">
-                              {purchase.vehicleLicensePlate}
+                              {plateLabel(purchase.vehicleLicensePlate, purchase.vehicleInternalCode)}
                             </div>
                           </div>
                         </TableCell>
@@ -414,7 +415,7 @@ export default function ComprasPage() {
               Escolha como deseja cancelar esta compra:
               {purchaseToDelete && (
                 <div className="mt-2 p-2 bg-muted rounded text-xs">
-                  <div><strong>Veículo:</strong> {purchaseToDelete.vehicleBrand} {purchaseToDelete.vehicleModel} - {purchaseToDelete.vehicleLicensePlate}</div>
+                  <div><strong>Veículo:</strong> {purchaseToDelete.vehicleBrand} {purchaseToDelete.vehicleModel} - {plateLabel(purchaseToDelete.vehicleLicensePlate, purchaseToDelete.vehicleInternalCode)}</div>
                   <div><strong>Fornecedor:</strong> {purchaseToDelete.partnerName}</div>
                   <div><strong>Valor:</strong> {formatCurrency(purchaseToDelete.purchasePrice)}</div>
                 </div>

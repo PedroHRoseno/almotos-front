@@ -153,7 +153,7 @@ export function PlateLookupButton({ plate, onResult, className }: PlateLookupBut
           empty
             ? "Saldo da Simples API esgotado: preencha os dados manualmente."
             : !valid
-              ? "Digite uma placa completa (ex.: ABC-1B23). Elétrica sem placa: deixe em branco."
+              ? "Digite uma placa completa (ex.: ABC-1B23). Moto sem placa: marque a opção Moto sem placa no cadastro."
               : "Busca marca, modelo, ano, cor e cilindrada pela placa (consulta cobrada)."
         }
       >

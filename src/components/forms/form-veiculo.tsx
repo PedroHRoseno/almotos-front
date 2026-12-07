@@ -44,6 +44,7 @@ import { compareFipe, formatFipePercent } from "@/lib/fipe-compare";
 import { formatBRL } from "@/lib/masks";
 import { toast } from "sonner";
 import { PlateLookupButton } from "@/components/plates/plate-lookup-button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PLATE_FIELD_LABELS, plateToVehicleValues } from "@/lib/plate-prefill";
 import type { FipeModel, PlateLookupResponse } from "@/types";
 import {
@@ -246,6 +247,8 @@ export function FormVeiculo({
   }, [form, isEdit, vehicle]);
 
   const watchedPlate = form.watch("licensePlate");
+  // Moto sem placa (trilha, competição, elétrica, 0 km): o código interno faz o papel da placa.
+  const [noPlate, setNoPlate] = useState<boolean>(isEdit && !!vehicle && !vehicle.licensePlate?.trim());
   const watchedInStock = form.watch("inStock");
   const watchedOwnership = form.watch("ownershipKind");
   const watchedFuel = form.watch("fuelType");
@@ -369,9 +372,16 @@ export function FormVeiculo({
   const onSubmit = async (data: VeiculoFormData) => {
     setSuccess(null);
     setError(null);
-    const plateFormatted = data.licensePlate?.trim()
+    const plateFormatted = !noPlate && data.licensePlate?.trim()
       ? formatLicensePlate(data.licensePlate)
       : "";
+    if (!noPlate && !plateFormatted) {
+      form.setError("licensePlate", {
+        type: "manual",
+        message: "Informe a placa ou marque “Moto sem placa”.",
+      });
+      return;
+    }
     const imageUrlList = showPhotos
       ? vehicleImageUrls
       : vehicle?.imageUrlList ?? [];
@@ -462,28 +472,58 @@ export function FormVeiculo({
         <FormField
           name="licensePlate"
           label="Placa"
-          error={form.formState.errors.licensePlate}
+          error={noPlate ? undefined : form.formState.errors.licensePlate}
         >
-          <Controller
-            control={form.control}
-            name="licensePlate"
-            render={({ field }) => (
-              <Input
-                id="licensePlate"
-                placeholder="Ex.: ABC-1B23 (Deixe em branco para elétricas)"
-                value={field.value ?? ""}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  field.onChange(raw.trim() ? formatLicensePlate(raw) : "");
-                }}
-                onBlur={field.onBlur}
-                maxLength={8}
-                className={cn(form.formState.errors.licensePlate && "border-destructive")}
+          <label className="mb-2 flex items-center gap-2 text-sm text-ink">
+            <Checkbox
+              id="noPlate"
+              checked={noPlate}
+              onCheckedChange={(value) => {
+                const checked = value === true;
+                setNoPlate(checked);
+                if (checked) {
+                  form.setValue("licensePlate", "");
+                  form.clearErrors("licensePlate");
+                }
+              }}
+            />
+            Moto sem placa
+            <span className="text-xs text-ink-muted">(trilha, competição, elétrica, 0 km)</span>
+          </label>
+          {noPlate ? (
+            <div className="rounded-xl border border-line bg-surface p-3 text-sm">
+              <p className="text-ink-muted">Identificação no lugar da placa</p>
+              <p className="font-mono text-base font-semibold text-ink">
+                {vehicle?.internalCode || "Gerada ao salvar (SP-0001…)"}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                Use esse código para achar a moto nas vendas e trocas. Se tiver, preencha também o chassi.
+              </p>
+            </div>
+          ) : (
+            <>
+              <Controller
+                control={form.control}
+                name="licensePlate"
+                render={({ field }) => (
+                  <Input
+                    id="licensePlate"
+                    placeholder="Ex.: ABC-1B23"
+                    value={field.value ?? ""}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      field.onChange(raw.trim() ? formatLicensePlate(raw) : "");
+                    }}
+                    onBlur={field.onBlur}
+                    maxLength={8}
+                    className={cn(form.formState.errors.licensePlate && "border-destructive")}
+                  />
+                )}
               />
-            )}
-          />
-          {!readOnly && (
-            <PlateLookupButton className="mt-2" plate={watchedPlate} onResult={handlePlateResult} />
+              {!readOnly && (
+                <PlateLookupButton className="mt-2" plate={watchedPlate} onResult={handlePlateResult} />
+              )}
+            </>
           )}
         </FormField>
 
@@ -711,7 +751,7 @@ export function FormVeiculo({
           </div>
           <p className="text-xs text-ink-muted">
             NCM da nota: <strong className="text-ink">{ncmSugerido}</strong>{" "}
-            {watchedFuel === "ELETRICO" ? "(moto elétrica)" : "(calculado pela cilindrada)"}
+            {watchedFuel === "ELETRICO" ? "(elétrica)" : "(calculado pela cilindrada)"}
           </p>
         </div>
 

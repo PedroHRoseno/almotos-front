@@ -202,7 +202,7 @@ export default function ContatoDetailPage() {
                 className="flex justify-between rounded-md border px-3 py-2 text-sm hover:bg-muted/50"
               >
                 <span>
-                  {vehicle.brand} {vehicle.modelName} · {plateLabel(vehicle.licensePlate)}
+                  {vehicle.brand} {vehicle.modelName} · {plateLabel(vehicle.licensePlate, vehicle.internalCode)}
                 </span>
                 <span className="text-muted-foreground">
                   {vehicle.ownershipKind === "THIRD_PARTY" ? "Terceiro" : "Própria"} · {vehicle.status}
@@ -226,7 +226,7 @@ export default function ContatoDetailPage() {
             {report.sales.map((sale) => (
               <div key={sale.id} className="flex justify-between rounded-md border px-3 py-2 text-sm">
                 <span>
-                  {sale.vehicleBrand} {sale.vehicleModel} · {sale.vehicleLicensePlate}
+                  {sale.vehicleBrand} {sale.vehicleModel} · {plateLabel(sale.vehicleLicensePlate, sale.vehicleInternalCode)}
                 </span>
                 <span className="text-muted-foreground">
                   {formatBRL(sale.salePrice)} · repasse {formatBRL(sale.payoutAmount)}

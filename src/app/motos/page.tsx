@@ -489,7 +489,7 @@ export default function MotosPage() {
                 <TableBody>
                   {veiculos.map((v) => (
                     <TableRow key={vehicleKey(v)}>
-                      <TableCell className="font-medium tabular-nums">{plateLabel(v.licensePlate)}</TableCell>
+                      <TableCell className="font-medium tabular-nums">{plateLabel(v.licensePlate, v.internalCode)}</TableCell>
                       <TableCell>{(v.brand ?? "").replace(/_/g, " ")}</TableCell>
                       <TableCell>{v.modelName}</TableCell>
                       <TableCell>

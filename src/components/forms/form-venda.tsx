@@ -99,8 +99,8 @@ export function FormVenda({ onSuccess, insideModal, defaultPlate }: FormVendaPro
     () =>
       disponiveis.map((v) => ({
         value: vehicleKey(v),
-        label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate)}`,
-        searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.color}`,
+        label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate, v.internalCode)}`,
+        searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.internalCode ?? ""} ${v.chassis ?? ""} ${v.color}`,
       })),
     [disponiveis]
   );

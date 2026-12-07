@@ -32,7 +32,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { api } from "@/lib/api";
-import { formatDocumentOrDash } from "@/lib/masks";
+import { formatBRL, formatDocumentOrDash } from "@/lib/masks";
 import type { ExchangeResponse } from "@/types";
 import { FormTroca } from "@/components/forms/form-troca";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { FiscalCell } from "@/components/fiscal/fiscal-cell";
 import { FiscalSheet } from "@/components/fiscal/fiscal-sheet";
 import { refreshFiscalStatus, useFiscalSummary } from "@/lib/fiscal";
+import { plateLabel } from "@/lib/vehicle-ref";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -206,7 +207,7 @@ export default function TrocasPage() {
                               {exchange.vehicleEntradaBrand} {exchange.vehicleEntradaModel}
                             </div>
                             <div className="text-xs md:text-sm text-muted-foreground font-mono">
-                              {exchange.vehicleEntradaLicensePlate}
+                              {plateLabel(exchange.vehicleEntradaLicensePlate, exchange.vehicleEntradaInternalCode)}
                             </div>
                           </div>
                         </TableCell>
@@ -216,8 +217,15 @@ export default function TrocasPage() {
                               {exchange.vehicleSaidaBrand} {exchange.vehicleSaidaModel}
                             </div>
                             <div className="text-xs md:text-sm text-muted-foreground font-mono">
-                              {exchange.vehicleSaidaLicensePlate}
+                              {plateLabel(exchange.vehicleSaidaLicensePlate, exchange.vehicleSaidaInternalCode)}
                             </div>
+                            {exchange.ownershipKind === "THIRD_PARTY" && (
+                              <div className="mt-1 text-xs text-muted-foreground">
+                                Consignada · repasse {formatBRL(exchange.payoutAmount ?? 0)}
+                                {exchange.payoutName ? ` a ${exchange.payoutName}` : ""} · lucro{" "}
+                                {formatBRL(exchange.storeProfit ?? 0)}
+                              </div>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -372,8 +380,8 @@ export default function TrocasPage() {
               Tem certeza que deseja cancelar esta troca? A troca será marcada como CANCELADA e o status do veículo de saída será revertido para DISPONÍVEL. Transações canceladas não aparecem nos cálculos financeiros.
               {exchangeToDelete && (
                 <div className="mt-2 p-2 bg-muted rounded text-xs space-y-1">
-                  <div><strong>Veículo Entrada:</strong> {exchangeToDelete.vehicleEntradaBrand} {exchangeToDelete.vehicleEntradaModel} - {exchangeToDelete.vehicleEntradaLicensePlate}</div>
-                  <div><strong>Veículo Saída:</strong> {exchangeToDelete.vehicleSaidaBrand} {exchangeToDelete.vehicleSaidaModel} - {exchangeToDelete.vehicleSaidaLicensePlate}</div>
+                  <div><strong>Veículo Entrada:</strong> {exchangeToDelete.vehicleEntradaBrand} {exchangeToDelete.vehicleEntradaModel} - {plateLabel(exchangeToDelete.vehicleEntradaLicensePlate, exchangeToDelete.vehicleEntradaInternalCode)}</div>
+                  <div><strong>Veículo Saída:</strong> {exchangeToDelete.vehicleSaidaBrand} {exchangeToDelete.vehicleSaidaModel} - {plateLabel(exchangeToDelete.vehicleSaidaLicensePlate, exchangeToDelete.vehicleSaidaInternalCode)}</div>
                   <div><strong>Parceiro:</strong> {exchangeToDelete.partnerName}</div>
                   <div>
                     <strong>Diferença:</strong>{" "}

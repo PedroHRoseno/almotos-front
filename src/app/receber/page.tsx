@@ -482,7 +482,7 @@ function AccountRow({
           </div>
           {vehicle ? (
             <span className="mt-1 inline-flex items-center rounded-md border border-line bg-surface px-1.5 py-0.5 text-xs text-ink-muted">
-              {vehicle.modelName} · {plateLabel(vehicle.licensePlate)}
+              {vehicle.modelName} · {plateLabel(vehicle.licensePlate, vehicle.internalCode)}
             </span>
           ) : null}
         </td>

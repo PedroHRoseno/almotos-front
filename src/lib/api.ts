@@ -146,7 +146,9 @@ async function request<T>(
   if (res.status === 204 || res.headers.get("content-length") === "0") {
     return undefined as T;
   }
-  return res.json() as Promise<T>;
+  // O proxy pode tirar o content-length (ex.: POST /exchanges responde 201 sem corpo).
+  const body = await res.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 async function uploadMultipart<T>(
@@ -179,7 +181,9 @@ async function uploadMultipart<T>(
   if (res.status === 204 || res.headers.get("content-length") === "0") {
     return undefined as T;
   }
-  return res.json() as Promise<T>;
+  // O proxy pode tirar o content-length (ex.: POST /exchanges responde 201 sem corpo).
+  const body = await res.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 function getProxyVehicleImageUploadUrl(): string {

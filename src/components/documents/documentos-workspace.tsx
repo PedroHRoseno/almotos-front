@@ -298,13 +298,13 @@ export function DocumentosWorkspace() {
   const vehicleSelectOptions = useMemo(() => {
     const options = vehicleOptions.map((item) => ({
       value: vehicleKey(item),
-      label: `${item.brand.replace(/_/g, " ")} ${item.modelName} (${item.modelYear}) - ${plateLabel(item.licensePlate)}`,
+      label: `${item.brand.replace(/_/g, " ")} ${item.modelName} (${item.modelYear}) - ${plateLabel(item.licensePlate, item.internalCode)}`,
       searchText: `${item.brand} ${item.modelName} ${item.licensePlate ?? ""} ${item.color}`,
     }));
     if (vehicle && !options.some((option) => option.value === vehicleKey(vehicle))) {
       options.unshift({
         value: vehicleKey(vehicle),
-        label: `${vehicle.brand.replace(/_/g, " ")} ${vehicle.modelName} (${vehicle.modelYear}) - ${plateLabel(vehicle.licensePlate)}`,
+        label: `${vehicle.brand.replace(/_/g, " ")} ${vehicle.modelName} (${vehicle.modelYear}) - ${plateLabel(vehicle.licensePlate, vehicle.internalCode)}`,
         searchText: `${vehicle.brand} ${vehicle.modelName} ${vehicle.licensePlate ?? ""} ${vehicle.color}`,
       });
     }
@@ -469,7 +469,7 @@ export function DocumentosWorkspace() {
               {vehicle ? (
                 <p className="text-xs text-muted-foreground">
                   {vehicle.brand.replace(/_/g, " ")} {vehicle.modelName} · {formatVehicleYear(vehicle)} · {vehicle.color} ·{" "}
-                  {plateLabel(vehicle.licensePlate)}
+                  {plateLabel(vehicle.licensePlate, vehicle.internalCode)}
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">Selecione uma moto para levar placa, ano, modelo e cor ao PDF.</p>
@@ -655,7 +655,7 @@ function buildDraft(input: {
     },
     vehicle: input.vehicle
       ? {
-          licensePlate: plateLabel(input.vehicle.licensePlate),
+          licensePlate: plateLabel(input.vehicle.licensePlate, input.vehicle.internalCode),
           brandModel: `${input.vehicle.brand.replace(/_/g, " ")} ${input.vehicle.modelName}`.trim(),
           year: formatVehicleYear(input.vehicle),
           color: input.vehicle.color?.trim() || "não informada",
