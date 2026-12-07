@@ -18,7 +18,9 @@ import {
 } from "@/components/ui/card";
 import { trocaSchema, type TrocaFormData } from "@/lib/validations/schemas";
 import { plateLabel, vehicleKey } from "@/lib/vehicle-ref";
-import { api } from "@/lib/api";
+import { api, API_MAX_PAGE_SIZE } from "@/lib/api";
+import { FormVeiculo } from "@/components/forms/form-veiculo";
+import { toast } from "sonner";
 import { formatBRL } from "@/lib/masks";
 import { ContactPicker } from "@/components/forms/contact-picker";
 import type { Vehicle } from "@/types";
@@ -56,6 +58,13 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
   const [veiculos, setVeiculos] = useState<Vehicle[]>([]);
   const [loadingVeiculos, setLoadingVeiculos] = useState(true);
   const [modalParceiroOpen, setModalParceiroOpen] = useState(false);
+  const [modalVeiculoOpen, setModalVeiculoOpen] = useState(false);
+  // Moto de entrada: busca no servidor (o estoque passa de uma página).
+  const [entradaSearch, setEntradaSearch] = useState("");
+  const [entradaDebounced, setEntradaDebounced] = useState("");
+  const [entradaVeiculos, setEntradaVeiculos] = useState<Vehicle[]>([]);
+  const [entradaLoading, setEntradaLoading] = useState(false);
+  const [entradaCriada, setEntradaCriada] = useState<Vehicle | null>(null);
 
   const form = useForm<TrocaFormData>({
     resolver: zodResolver(trocaSchema),
@@ -66,11 +75,55 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
     setLoadingVeiculos(true);
     // Buscar todos os veículos para entrada (pode ser qualquer um)
     api.vehicles
-      .listar(0, 100)
+      .listarDisponiveis(0, API_MAX_PAGE_SIZE)
       .then((response) => setVeiculos(response.content || []))
       .catch(() => setVeiculos([]))
       .finally(() => setLoadingVeiculos(false));
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setEntradaDebounced(entradaSearch.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [entradaSearch]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setEntradaLoading(true);
+    api.vehicles
+      .listar(0, API_MAX_PAGE_SIZE, { search: entradaDebounced || undefined })
+      .then((response) => {
+        if (!cancelled) setEntradaVeiculos(response.content || []);
+      })
+      .catch(() => {
+        if (!cancelled) setEntradaVeiculos([]);
+      })
+      .finally(() => {
+        if (!cancelled) setEntradaLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entradaDebounced]);
+
+  const handleEntradaCriada = useCallback(
+    (ref: string) => {
+      setModalVeiculoOpen(false);
+      if (!ref) return;
+      api.vehicles
+        .buscarPorPlaca(ref)
+        .then((created) => {
+          setEntradaCriada(created);
+          form.setValue("veiculoEntradaLicensePlate", vehicleKey(created), { shouldValidate: true });
+          toast.success(
+            `${created.modelName} (${plateLabel(created.licensePlate, created.internalCode)}) cadastrada e selecionada como moto de entrada.`
+          );
+        })
+        .catch(() => {
+          form.setValue("veiculoEntradaLicensePlate", ref, { shouldValidate: true });
+        });
+    },
+    [form]
+  );
 
   const entradaPlaca = form.watch("veiculoEntradaLicensePlate");
   const saidaPlaca = form.watch("veiculoSaidaLicensePlate");
@@ -144,15 +197,20 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
     prefilledSaidaPlate.current = saidaPlaca;
   }, [disponiveis, form, saidaPlaca]);
 
-  // Preparar opções de veículos para entrada (todos os veículos)
+  // Opções de entrada: busca no servidor + a moto recém-cadastrada.
   const veiculoEntradaOptions: SearchableSelectOption[] = useMemo(
     () =>
-      veiculos.map((v) => ({
+      [
+        ...(entradaCriada && !entradaVeiculos.some((v) => v.id === entradaCriada.id) ? [entradaCriada] : []),
+        ...entradaVeiculos,
+      ]
+        .filter((v) => vehicleKey(v) !== saidaPlaca)
+        .map((v) => ({
         value: vehicleKey(v),
         label: `${v.brand} ${v.modelName} (${v.modelYear}) – ${plateLabel(v.licensePlate, v.internalCode)}`,
         searchText: `${v.brand} ${v.modelName} ${v.modelYear} ${v.licensePlate ?? ""} ${v.internalCode ?? ""} ${v.chassis ?? ""} ${v.color}`,
       })),
-    [veiculos]
+    [entradaCriada, entradaVeiculos, saidaPlaca]
   );
 
   // Preparar opções de veículos para saída (apenas disponíveis, excluindo o de entrada)
@@ -264,22 +322,40 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
               required
               error={form.formState.errors.veiculoEntradaLicensePlate}
             >
-              <Controller
-                control={form.control}
-                name="veiculoEntradaLicensePlate"
-                render={({ field }) => (
-                  <SearchableSelect
-                    options={veiculoEntradaOptions}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    placeholder={loadingVeiculos ? "Carregando…" : "Buscar veículo de entrada..."}
-                    disabled={loadingVeiculos}
-                    emptyMessage="Nenhum veículo encontrado"
-                    error={!!form.formState.errors.veiculoEntradaLicensePlate}
-                    allowClear
+              <div className="flex min-w-0 gap-2">
+                <div className="min-w-0 flex-1">
+                  <Controller
+                    control={form.control}
+                    name="veiculoEntradaLicensePlate"
+                    render={({ field }) => (
+                      <SearchableSelect
+                        options={veiculoEntradaOptions}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        onSearchChange={setEntradaSearch}
+                        filterLocally={false}
+                        loading={entradaLoading}
+                        placeholder="Buscar placa, código ou modelo..."
+                        emptyMessage="Nenhuma moto encontrada. Cadastre pelo botão +."
+                        error={!!form.formState.errors.veiculoEntradaLicensePlate}
+                        allowClear
+                      />
+                    )}
                   />
-                )}
-              />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setModalVeiculoOpen(true)}
+                  title="Cadastrar a moto do cliente"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Moto que o cliente entrega. Se ainda não está no sistema, cadastre pelo botão +.
+              </p>
             </FormField>
 
             <FormField
@@ -545,6 +621,23 @@ export function FormTroca({ onSuccess, insideModal, defaultSaidaPlate, defaultEn
       )}
 
       {insideModal && formContent}
+
+      <DockedForm
+        id={`vehicle:trade-in:${dockUid}`}
+        open={modalVeiculoOpen}
+        onOpenChange={setModalVeiculoOpen}
+        title="Moto do cliente"
+        description="Cadastre a moto que entra na troca. O custo dela é a avaliação da troca. Fotos ficam na ficha depois."
+        closeOnUnmount
+      >
+        <FormVeiculo
+          insideModal
+          tradeIn
+          includePhotos={false}
+          includeCatalogFields={false}
+          onSuccessWithPlate={handleEntradaCriada}
+        />
+      </DockedForm>
 
       <DockedForm
         id={`contact:new:${dockUid}`}

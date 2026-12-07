@@ -58,6 +58,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+const tradeInDefaults: Partial<VeiculoFormData> = { ownershipKind: "OWN", baseCost: 0 };
+
 const emptyDefaults: Partial<VeiculoFormData> = {
   licensePlate: "",
   brand: "HONDA",
@@ -166,6 +168,8 @@ export interface FormVeiculoProps {
   initialValues?: Partial<VeiculoFormData>;
   /** `codigoModelo` FIPE do modelo pré-preenchido: já consulta o valor. */
   initialCodigoModelo?: string | null;
+  /** Moto que o cliente entrega numa troca: sem custo base nem propriedade (a troca define). */
+  tradeIn?: boolean;
 }
 
 function fipeBadgeHint(vehicle: Vehicle | null | undefined, consultedNow: boolean): string {
@@ -201,6 +205,7 @@ export function FormVeiculo({
   readOnly = false,
   hideFinancial = false,
   initialValues,
+  tradeIn = false,
   initialCodigoModelo = null,
 }: FormVeiculoProps = {}) {
   const isEdit = mode === "edit";
@@ -230,7 +235,9 @@ export function FormVeiculo({
 
   const form = useForm<VeiculoFormData>({
     resolver: zodResolver(veiculoSchema),
-    defaultValues: vehicle ? valuesFromVehicle(vehicle) : { ...emptyDefaults, ...initialValues },
+    defaultValues: vehicle
+      ? valuesFromVehicle(vehicle)
+      : { ...emptyDefaults, ...(tradeIn ? tradeInDefaults : {}), ...initialValues },
   });
 
   const loadedKeyRef = useRef<string | null>(vehicle ? vehicleKey(vehicle) : null);
@@ -406,7 +413,7 @@ export function FormVeiculo({
       publicTags: data.publicTags ?? [],
       ownershipKind: data.ownershipKind ?? "OWN",
       ownerId: data.ownershipKind === "THIRD_PARTY" ? data.ownerId || null : null,
-      acquisitionOrigin: resolveAcquisitionOrigin(data.ownershipKind, vehicle),
+      acquisitionOrigin: tradeIn ? "TRADE_IN" : resolveAcquisitionOrigin(data.ownershipKind, vehicle),
       baseCost: data.ownershipKind === "THIRD_PARTY" ? data.agreedPayout ?? 0 : data.baseCost ?? 0,
       agreedPayout: data.ownershipKind === "THIRD_PARTY" ? data.agreedPayout ?? 0 : null,
       chassis: data.chassis ? normalizeChassis(data.chassis) : null,
@@ -432,7 +439,7 @@ export function FormVeiculo({
         const created = await api.vehicles.criar(body);
         ref = plateFormatted || created.id || "";
         setSuccess("Veículo cadastrado com sucesso.");
-        form.reset(emptyDefaults);
+        form.reset(tradeIn ? { ...emptyDefaults, ...tradeInDefaults } : emptyDefaults);
         setVehicleImageUrls([]);
       }
       onSuccessWithPlate?.(ref);
@@ -779,7 +786,13 @@ export function FormVeiculo({
           )}
         </FormField>
 
-        {showFinancial && (
+        {tradeIn && (
+          <p className="rounded-xl border border-line bg-surface p-3 text-sm text-ink-muted @lg:col-span-2">
+            Moto que o cliente entrega na troca. O custo dela é a avaliação que você informar na troca.
+          </p>
+        )}
+
+        {showFinancial && !tradeIn && (
         <FormField name="ownershipKind" label="Propriedade" error={form.formState.errors.ownershipKind}>
           <Controller
             control={form.control}
@@ -805,7 +818,7 @@ export function FormVeiculo({
         </FormField>
         )}
 
-        {showFinancial && watchedOwnership === "OWN" && (
+        {showFinancial && !tradeIn && watchedOwnership === "OWN" && (
           <FormField
             name="baseCost"
             label="Custo base"
@@ -1089,7 +1102,7 @@ export function FormVeiculo({
             type="button"
             variant="outline"
             onClick={() => {
-              form.reset(emptyDefaults);
+              form.reset(tradeIn ? { ...emptyDefaults, ...tradeInDefaults } : emptyDefaults);
               setVehicleImageUrls([]);
             }}
           >
