@@ -53,7 +53,7 @@ export default function GuiaPage() {
               Consultor Yuki
             </h3>
             <p className="text-sm text-muted-foreground mb-2">
-              Chat de IA (a aba Consultor Yuki) com os números da loja: prioridade de venda, motos paradas, espaço para desconto (respeitando a margem mínima e o piso da campanha), preço FIPE de um modelo, histórico de vendas, placa e resumo financeiro. As conversas ficam salvas só para você.
+              Chat de IA (a aba Consultor Yuki) com os números da loja: prioridade de venda, motos paradas, espaço para desconto (respeitando a margem mínima e o piso da campanha), preço FIPE de um modelo, histórico de vendas, placa e resumo financeiro. Também explica como usar o sistema e tira dúvidas gerais, como documentação e transferência de moto, textos de anúncio e atendimento. As conversas ficam salvas só para você.
             </p>
             <p className="text-sm text-muted-foreground mb-2">
               Ele <strong>só lê</strong>: não muda preço, promoção nem cadastro. A consulta de placa de fora da loja custa R$ 0,10 e só acontece depois que você clica em confirmar. Ele não mostra CPF, telefone nem endereço de contatos.

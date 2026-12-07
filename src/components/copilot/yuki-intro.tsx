@@ -1,6 +1,18 @@
 "use client";
 
-import { BarChart3, Calculator, ChevronDown, ChevronUp, Clock, Lock, ScanSearch, Tag, TrendingUp } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  FileText,
+  Lock,
+  ScanSearch,
+  Tag,
+  TrendingUp,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ASSISTANT_NAME, YukiAvatar } from "./yuki-avatar";
 
@@ -11,6 +23,8 @@ const CAPABILITIES = [
   { icon: Calculator, label: "Preço FIPE e histórico" },
   { icon: ScanSearch, label: "Consulta de placa" },
   { icon: BarChart3, label: "Resumo financeiro" },
+  { icon: BookOpen, label: "Dúvidas do sistema" },
+  { icon: FileText, label: "Documentação e dúvidas gerais" },
 ];
 
 /**
@@ -26,8 +40,8 @@ export function YukiIntro({ expanded, onToggle }: { expanded: boolean; onToggle:
           <h1 className={cn("font-semibold", expanded ? "text-xl" : "text-base")}>{ASSISTANT_NAME}</h1>
           <p className={cn("text-sm text-muted-foreground", !expanded && "truncate")}>
             {expanded
-              ? "Assistente de IA da AL Motos. Lê os dados do sistema (estoque, vendas, custos, FIPE e placas) e responde em segundos, com os números da loja e a fonte de cada um."
-              : "Assistente de IA da loja · só lê os dados, não altera nada"}
+              ? "Assistente de IA da AL Motos. Responde com os números da loja (estoque, vendas, custos, FIPE e placas) e a fonte de cada um, explica como usar o sistema e tira dúvidas gerais, como documentação de moto, anúncios e atendimento."
+              : "Assistente de IA da loja · números, dúvidas do sistema e gerais"}
           </p>
         </div>
         <button

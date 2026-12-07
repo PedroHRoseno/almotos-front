@@ -53,6 +53,8 @@ export const SUGGESTED_QUESTIONS = [
   "Motos paradas há mais de 60 dias",
   "Quanto lucramos este mês comparado ao mês passado?",
   "Qual o preço de uma Fan 160 2020?",
+  "Como registro a venda de uma moto consignada?",
+  "Que documentos preciso para transferir uma moto?",
 ];
 
 /**
