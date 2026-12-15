@@ -312,6 +312,7 @@ export default function VendasPage() {
                                     type: "contrato",
                                     amount: sale.salePrice,
                                     date: sale.saleDate,
+                                    payment: sale.paymentMethod,
                                   })
                                 )
                               }

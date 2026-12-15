@@ -156,6 +156,8 @@ export function buildDocumentHref(input: {
   type?: DocumentKind;
   amount?: number | null;
   date?: string | null;
+  /** Código tPag da venda; abre o documento com a forma já escolhida. */
+  payment?: string | null;
 }): string {
   const params = new URLSearchParams();
   if (input.vehicleId) params.set("vehicleId", input.vehicleId);
@@ -168,6 +170,7 @@ export function buildDocumentHref(input: {
     const iso = input.date.slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) params.set("date", iso);
   }
+  if (input.payment) params.set("payment", input.payment);
   const query = params.toString();
   return query ? `/documentos?${query}` : "/documentos";
 }

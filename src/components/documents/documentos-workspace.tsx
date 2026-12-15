@@ -32,11 +32,19 @@ import {
   valorPorExtenso,
   type DocumentKind,
 } from "@/lib/documents";
+import {
+  describePayments,
+  emptyPayment,
+  paymentMethodFromFiscalCode,
+  type DocumentPayment,
+} from "@/lib/document-payments";
 import { formatBRL, formatDocument, formatStoredPhone, partnerSelectLabel } from "@/lib/masks";
 import { addMonthsIso, formatShortDate, MAX_INSTALLMENTS, previewInstallments } from "@/lib/receivables";
 import { cn } from "@/lib/utils";
+import { vehicleColorName } from "@/lib/vehicle-color";
 import { plateLabel, vehicleKey } from "@/lib/vehicle-ref";
 import type { Address, PartnerDetail, PartnerSummary, ReceivableAccount, Vehicle } from "@/types";
+import { PaymentsField } from "./payments-field";
 import type { DocumentDraft, DocumentInstallmentView } from "./types";
 
 const DocumentPreview = dynamic(
@@ -89,7 +97,9 @@ export function DocumentosWorkspace() {
   const [vehicleId, setVehicleId] = useState(() => searchParams.get("vehicleId") ?? "");
   const [contactId, setContactId] = useState(() => searchParams.get("contactId") ?? "");
   const [amount, setAmount] = useState<number | undefined>(() => parseDocumentAmount(searchParams.get("amount")));
-  const [paymentMethod, setPaymentMethod] = useState("");
+  const [payments, setPayments] = useState<DocumentPayment[]>(() => [
+    emptyPayment(1, paymentMethodFromFiscalCode(searchParams.get("payment"))),
+  ]);
   const [date, setDate] = useState(() => {
     const param = searchParams.get("date");
     return param && /^\d{4}-\d{2}-\d{2}$/.test(param) ? param : todayLocalIso();
@@ -100,6 +110,8 @@ export function DocumentosWorkspace() {
   const [receivableId, setReceivableId] = useState(() => searchParams.get("receivableId") ?? "");
   const [receivable, setReceivable] = useState<ReceivableAccount | null>(null);
   const [receivableError, setReceivableError] = useState<string | null>(null);
+  /** null = cor da ficha; texto = corrigida à mão só neste PDF. */
+  const [colorOverride, setColorOverride] = useState<string | null>(null);
   const [chassis, setChassis] = useState("");
   const [renavam, setRenavam] = useState("");
 
@@ -127,6 +139,8 @@ export function DocumentosWorkspace() {
     if (nextContact) setContactId(nextContact);
     if (nextType) setKind(readDocumentKind(nextType));
     if (nextDate && /^\d{4}-\d{2}-\d{2}$/.test(nextDate)) setDate(nextDate);
+    const nextPayment = paymentMethodFromFiscalCode(params.get("payment"));
+    if (nextPayment) setPayments([emptyPayment(1, nextPayment)]);
     if (nextAmount != null) {
       setAmount(nextAmount);
       amountSource.current = "query";
@@ -175,6 +189,7 @@ export function DocumentosWorkspace() {
     }
     if (previousPlate.current !== vehicleId) {
       previousPlate.current = vehicleId;
+      setColorOverride(null);
       setChassis("");
       setRenavam("");
     }
@@ -327,6 +342,7 @@ export function DocumentosWorkspace() {
     return options;
   }, [contact, contactOptions]);
 
+  const color = colorOverride ?? vehicleColorName(vehicle?.color);
   const draft = useMemo(
     () =>
       buildDraft({
@@ -335,8 +351,9 @@ export function DocumentosWorkspace() {
         vehicleId,
         contact,
         amount,
-        paymentMethod,
+        payments,
         date,
+        color,
         chassis,
         renavam,
         reference,
@@ -350,8 +367,9 @@ export function DocumentosWorkspace() {
       vehicleId,
       contact,
       amount,
-      paymentMethod,
+      payments,
       date,
+      color,
       chassis,
       renavam,
       reference,
@@ -468,7 +486,7 @@ export function DocumentosWorkspace() {
               {vehicleError ? <p className="text-xs text-destructive">{vehicleError}</p> : null}
               {vehicle ? (
                 <p className="text-xs text-muted-foreground">
-                  {vehicle.brand.replace(/_/g, " ")} {vehicle.modelName} · {formatVehicleYear(vehicle)} · {vehicle.color} ·{" "}
+                  {vehicle.brand.replace(/_/g, " ")} {vehicle.modelName} · {formatVehicleYear(vehicle)} · {vehicleColorName(vehicle.color) || "cor não informada"} ·{" "}
                   {plateLabel(vehicle.licensePlate, vehicle.internalCode)}
                 </p>
               ) : (
@@ -568,13 +586,23 @@ export function DocumentosWorkspace() {
               </>
             ) : null}
 
+            {/* Promissória e carnê não imprimem forma de pagamento. */}
+            {isDebt ? null : (
+              <PaymentsField
+                payments={payments}
+                onChange={setPayments}
+                total={kind === "consignacao" ? undefined : amount}
+              />
+            )}
+
             <div className="space-y-2">
-              <Label htmlFor="document-payment">Forma de pagamento</Label>
+              <Label htmlFor="document-color">Cor</Label>
               <Input
-                id="document-payment"
-                value={paymentMethod}
-                onChange={(event) => setPaymentMethod(event.target.value)}
-                placeholder="Pix, dinheiro, transferência, cartão..."
+                id="document-color"
+                value={color}
+                onChange={(event) => setColorOverride(event.target.value)}
+                placeholder="Ex.: Vermelha"
+                autoComplete="off"
               />
             </div>
 
@@ -602,7 +630,8 @@ export function DocumentosWorkspace() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Vêm da ficha da moto quando estão cadastrados. Mudar aqui vale só para este PDF.
+              Vêm da ficha da moto quando estão cadastrados. Confira a cor com o documento da moto: o nome é o mais próximo
+              da cor escolhida no cadastro. Mudar aqui vale só para este PDF.
             </p>
           </CardContent>
         </Card>
@@ -627,8 +656,9 @@ function buildDraft(input: {
   vehicleId: string;
   contact: PartnerDetail | null;
   amount: number | undefined;
-  paymentMethod: string;
+  payments: DocumentPayment[];
   date: string;
+  color: string;
   chassis: string;
   renavam: string;
   reference: string;
@@ -637,7 +667,7 @@ function buildDraft(input: {
   receivable: ReceivableAccount | null;
 }): DocumentDraft {
   const dateIso = /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? input.date : todayLocalIso();
-  const payment = input.paymentMethod.trim() || "não informada";
+  const payment = describePayments(input.payments) || "não informada";
   return {
     kind: input.kind,
     dateIso,
@@ -658,7 +688,7 @@ function buildDraft(input: {
           licensePlate: plateLabel(input.vehicle.licensePlate, input.vehicle.internalCode),
           brandModel: `${input.vehicle.brand.replace(/_/g, " ")} ${input.vehicle.modelName}`.trim(),
           year: formatVehicleYear(input.vehicle),
-          color: input.vehicle.color?.trim() || "não informada",
+          color: input.color.trim() || "não informada",
           kilometers: `${new Intl.NumberFormat("pt-BR").format(input.vehicle.kilometersDriven)} km`,
           chassis: input.chassis.trim(),
           renavam: input.renavam.trim(),
@@ -667,7 +697,7 @@ function buildDraft(input: {
           licensePlate: input.vehicleId.trim() || "não informada",
           brandModel: "não informado",
           year: "não informado",
-          color: "não informada",
+          color: input.color.trim() || "não informada",
           kilometers: "não informada",
           chassis: input.chassis.trim(),
           renavam: input.renavam.trim(),

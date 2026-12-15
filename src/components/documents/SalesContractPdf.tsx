@@ -8,7 +8,7 @@ import { Clause, Parties, PdfShell, Signatures, Specs, styles, vehicleRows } fro
 function priceClause(draft: DocumentDraft): string {
   const payment = `Forma de pagamento declarada: ${draft.paymentMethod}.`;
   if (!draft.amountWords) {
-    return `O preço não foi lançado neste instrumento e será o valor que as partes declararem por escrito no ato do pagamento. ${payment} Este contrato não estipula parcelas, juros ou financiamento.`;
+    return `O preço não foi lançado neste instrumento e será o valor que as partes declararem por escrito no ato do pagamento. ${payment} Este contrato não estipula parcelas, juros ou financiamento além da forma de pagamento aqui declarada.`;
   }
   return `O preço certo e ajustado é de ${draft.amountLabel} (${draft.amountWords}). ${payment} Este contrato não estipula parcelas, juros ou financiamento além da forma de pagamento aqui declarada.`;
 }
