@@ -122,6 +122,8 @@ export function DocumentosWorkspace() {
   const [vehiclesLoading, setVehiclesLoading] = useState(false);
   const [contactsLoading, setContactsLoading] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  // Ano do IPVA que a loja prometeu pagar nesta moto (compromisso já aberto ou campanha ativa).
+  const [ipvaYear, setIpvaYear] = useState<number | null>(null);
   const [contact, setContact] = useState<PartnerDetail | null>(null);
   const [vehicleError, setVehicleError] = useState<string | null>(null);
   const [contactError, setContactError] = useState<string | null>(null);
@@ -271,6 +273,30 @@ export function DocumentosWorkspace() {
   }, [vehicleId]);
 
   useEffect(() => {
+    if (!vehicle) {
+      setIpvaYear(null);
+      return;
+    }
+    const promo = vehicle.promotion;
+    const fromCampaign =
+      promo?.kind === "IPVA_INCLUDED" && promo.status === "ACTIVE" && (promo.ipvaAmount ?? 0) > 0
+        ? promo.ipvaYear ?? null
+        : null;
+    let cancelled = false;
+    api.ipva
+      .porVenda({ vehicleId: vehicle.id })
+      .then((row) => {
+        if (!cancelled) setIpvaYear(row?.ipvaYear ?? fromCampaign);
+      })
+      .catch(() => {
+        if (!cancelled) setIpvaYear(fromCampaign);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [vehicle]);
+
+  useEffect(() => {
     const id = contactId.trim();
     if (!id) {
       setContact(null);
@@ -380,7 +406,8 @@ export function DocumentosWorkspace() {
   );
   const isDebt = DEBT_KINDS.includes(kind);
   const lockedByReceivable = Boolean(receivable) && isDebt;
-  const previewDraft = useDebouncedValue(draft, 350);
+  const fullDraft = useMemo(() => ({ ...draft, ipvaYear }), [draft, ipvaYear]);
+  const previewDraft = useDebouncedValue(fullDraft, 350);
 
   return (
     <div className="space-y-8">

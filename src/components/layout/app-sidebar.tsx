@@ -26,6 +26,7 @@ import {
   HandCoins,
   Megaphone,
   Sparkles,
+  Gift,
 } from "lucide-react";
 import { useFiscalStatus } from "@/lib/fiscal";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ const menuItems = [
   { title: "Campanhas", href: "/campanhas", icon: Megaphone, hideForFinance: true },
   { title: "Fluxo de Caixa", href: "/fluxo-caixa", icon: ArrowUpDown, hideForFinance: true },
   { title: "Contas a Receber", href: "/receber", icon: HandCoins, hideForFinance: true },
+  { title: "IPVA a pagar", href: "/ipva", icon: Gift, hideForFinance: true },
   { title: "Relatórios", href: "/relatorios", icon: BarChart3, hideForFinance: true },
   { title: "Guia", href: "/guia", icon: BookOpen },
   { title: "Configurações", href: "/configuracoes", icon: Settings },

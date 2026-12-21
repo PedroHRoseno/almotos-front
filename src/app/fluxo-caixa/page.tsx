@@ -57,6 +57,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   CONSIGNMENT_PAYOUT: "Repasse de consignado",
   STORE_EXPENSE: "Despesas da loja",
   WITHDRAWAL: "Retiradas",
+  VEHICLE_COST: "Custo de moto (IPVA da campanha)",
 };
 
 const MANUAL_ENTRY_CATEGORIES: TransactionCategory[] = ["OTHER_INFLOW"];
@@ -301,6 +302,7 @@ export default function FluxoCaixaPage() {
                 <SelectItem value="CONSIGNMENT_PAYOUT">Repasse de consignado</SelectItem>
                 <SelectItem value="STORE_EXPENSE">Despesas da loja</SelectItem>
                 <SelectItem value="WITHDRAWAL">Retiradas</SelectItem>
+                <SelectItem value="VEHICLE_COST">Custo de moto (IPVA da campanha)</SelectItem>
               </SelectContent>
             </Select>
             {(filterType || filterCategory || dateFilter) && (

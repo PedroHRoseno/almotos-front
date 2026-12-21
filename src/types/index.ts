@@ -117,7 +117,9 @@ export type TransactionCategory =
   | "EXCHANGE_OUT"
   | "CONSIGNMENT_PAYOUT"
   | "STORE_EXPENSE"
-  | "WITHDRAWAL";
+  | "WITHDRAWAL"
+  /** Custo de uma moto pago pelo caixa (ex.: IPVA da campanha). Não é despesa operacional. */
+  | "VEHICLE_COST";
 
 export const MANUAL_CASH_CATEGORIES: readonly TransactionCategory[] = [
   "OTHER_INFLOW",
@@ -219,7 +221,9 @@ export interface Vehicle {
 
 export type FipeBadgeStatus = "VISIBLE" | "HIDDEN" | "STALE" | "NOT_BELOW" | "NO_FIPE";
 
-export type CampaignTheme = "DEFAULT" | "BLACK_NOVEMBER" | "NATAL";
+export type CampaignTheme = "DEFAULT" | "BLACK_NOVEMBER" | "NATAL" | "IPVA_PAGO";
+/** DISCOUNT: preço promocional digitado. IPVA_INCLUDED: a loja paga o IPVA; o SoR soma o IPVA estimado ao preço. */
+export type CampaignKind = "DISCOUNT" | "IPVA_INCLUDED";
 export type CampaignStatus = "SCHEDULED" | "ACTIVE" | "ENDED";
 
 export interface Campaign {
@@ -227,6 +231,11 @@ export interface Campaign {
   name: string;
   label: string;
   theme: CampaignTheme;
+  kind: CampaignKind;
+  ipvaRate?: number | null;
+  ipvaYear?: number | null;
+  ipvaExemptMaxCc?: number | null;
+  legalNote?: string | null;
   startsOn: string;
   endsOn: string;
   startsAt: string;
@@ -240,6 +249,11 @@ export interface CampaignInput {
   name: string;
   label: string;
   theme: CampaignTheme;
+  kind: CampaignKind;
+  ipvaRate?: number | null;
+  ipvaYear?: number | null;
+  ipvaExemptMaxCc?: number | null;
+  legalNote?: string | null;
   startsOn: string;
   endsOn: string;
 }
@@ -250,6 +264,7 @@ export interface VehiclePromotion {
   campaignName: string;
   label: string;
   theme: CampaignTheme;
+  kind?: CampaignKind;
   status: CampaignStatus;
   startsOn: string;
   endsOn: string;
@@ -259,12 +274,16 @@ export interface VehiclePromotion {
   /** HISTORY: comprovado pelo histórico. DECLARED: declarado por alguém no painel. */
   referenceSource?: "HISTORY" | "DECLARED" | null;
   floorPrice?: number | null;
+  /** IPVA estimado somado ao preço (campanha de IPVA). */
+  ipvaAmount?: number | null;
+  ipvaYear?: number | null;
   createdBy?: string | null;
 }
 
 export interface PromotionInput {
   campaignId: string;
-  promoPrice: number;
+  /** Obrigatório em desconto; ignorado na campanha de IPVA (o sistema calcula). */
+  promoPrice?: number | null;
   floorPrice?: number | null;
   declaredReferencePrice?: number | null;
   confirmReference?: boolean;
@@ -292,6 +311,7 @@ export interface CampaignVehicle {
   referencePrice?: number | null;
   referenceSource?: "HISTORY" | "DECLARED" | null;
   floorPrice?: number | null;
+  ipvaAmount?: number | null;
   costBasis: number;
   marginAtPromo: number;
   belowFloor: boolean;
@@ -311,6 +331,49 @@ export interface CampaignDetail {
     marginIfAllSold: number;
   };
   items: CampaignVehicle[];
+}
+
+export interface EnrollResult {
+  enrolled: number;
+  updated: number;
+  skipped: { vehicleId: string; label: string; reason: string }[];
+}
+
+export type IpvaCommitmentStatus = "PENDING" | "PAID" | "CANCELLED";
+
+export interface IpvaCommitment {
+  id: string;
+  vehicleId: string;
+  vehicleLabel: string;
+  licensePlate?: string | null;
+  internalCode?: string | null;
+  brand: string;
+  modelName: string;
+  modelYear: number;
+  buyerId?: string | null;
+  buyerName?: string | null;
+  buyerPhone?: string | null;
+  saleId?: number | null;
+  exchangeId?: number | null;
+  campaignName?: string | null;
+  ipvaYear: number;
+  estimatedAmount: number;
+  dueDate?: string | null;
+  /** Dias até vencer (negativo = vencido). */
+  daysToDue?: number | null;
+  status: IpvaCommitmentStatus;
+  paidAmount?: number | null;
+  paidAt?: string | null;
+  paidBy?: string | null;
+  notes?: string | null;
+  createdAt: string;
+}
+
+export interface IpvaSummary {
+  pending: number;
+  pendingAmount: number;
+  dueSoon: number;
+  overdue: number;
 }
 
 export type FuelType = "GASOLINA" | "ETANOL" | "FLEX" | "ELETRICO";

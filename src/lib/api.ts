@@ -1,6 +1,10 @@
 import type {
   Campaign,
   CampaignDetail,
+  EnrollResult,
+  IpvaCommitment,
+  IpvaCommitmentStatus,
+  IpvaSummary,
   CampaignInput,
   PromotionInput,
   VehiclePromotion,
@@ -371,6 +375,8 @@ export const api = {
       request<Campaign>(`/campaigns/${id}`, { method: "PUT", body: JSON.stringify(body) }),
     encerrar: (id: string) => request<Campaign>(`/campaigns/${id}/end`, { method: "POST" }),
     detalhe: (id: string) => request<CampaignDetail>(`/campaigns/${id}`),
+    incluirPublicadas: (id: string) =>
+      request<EnrollResult>(`/campaigns/${id}/enroll-published`, { method: "POST" }),
     definirPromocao: (vehicleRef: string, body: PromotionInput) =>
       request<VehiclePromotion>(`/vehicles/${encodeURIComponent(vehicleRef)}/promotion`, {
         method: "PUT",
@@ -381,6 +387,23 @@ export const api = {
         method: "DELETE",
         params: { campaignId },
       }),
+  },
+  ipva: {
+    listar: (status?: IpvaCommitmentStatus) =>
+      request<IpvaCommitment[]>("/ipva-commitments", { params: status ? { status } : {} }),
+    resumo: () => request<IpvaSummary>("/ipva-commitments/summary"),
+    porVenda: (ref: { saleId?: number; exchangeId?: number; vehicleId?: string }) =>
+      request<IpvaCommitment | null>("/ipva-commitments/by-sale", {
+        params: {
+          ...(ref.saleId != null ? { saleId: String(ref.saleId) } : {}),
+          ...(ref.exchangeId != null ? { exchangeId: String(ref.exchangeId) } : {}),
+          ...(ref.vehicleId ? { vehicleId: ref.vehicleId } : {}),
+        },
+      }),
+    atualizar: (id: string, body: { dueDate?: string | null; notes?: string | null }) =>
+      request<IpvaCommitment>(`/ipva-commitments/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    pagar: (id: string, body: { amount: number; paidOn?: string }) =>
+      request<IpvaCommitment>(`/ipva-commitments/${id}/pay`, { method: "POST", body: JSON.stringify(body) }),
   },
   fipe: {
     models: (brand: string, q?: string, limit?: number) =>

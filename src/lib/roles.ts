@@ -18,6 +18,7 @@ const FINANCE_BLOCKED_PREFIXES = [
   "/notas-fiscais",
   "/consulta-placa",
   "/campanhas",
+  "/ipva",
   "/copiloto",
 ] as const;
 

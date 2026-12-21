@@ -40,4 +40,6 @@ export interface DocumentDraft {
   reference: string;
   /** Promissória: 1 item. Carnê: todas as parcelas. Vazio nos demais documentos. */
   installments: DocumentInstallmentView[];
+  /** Campanha "a AL Motos paga seu IPVA": ano do IPVA que a loja se compromete a pagar. */
+  ipvaYear?: number | null;
 }

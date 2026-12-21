@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, Megaphone, Pencil, Plus, Square } from "lucide-react";
+import { Gift, Loader2, Megaphone, Pencil, Plus, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { formatBRL } from "@/lib/masks";
-import type { Campaign, CampaignDetail, CampaignInput, CampaignTheme } from "@/types";
+import type { Campaign, CampaignDetail, CampaignInput, CampaignKind, CampaignTheme, EnrollResult } from "@/types";
 
 const STATUS: Record<Campaign["status"], { label: string; variant: "success" | "warning" | "outline" }> = {
   ACTIVE: { label: "Ativa", variant: "success" },
@@ -49,7 +49,22 @@ const THEMES: { value: CampaignTheme; label: string }[] = [
   { value: "NATAL", label: "Natal (vermelho com neve e branco)" },
   { value: "BLACK_NOVEMBER", label: "Black November (preto e dourado)" },
   { value: "DEFAULT", label: "Padrão (vermelho da marca)" },
+  { value: "IPVA_PAGO", label: "IPVA pago (escuro, sem Natal)" },
 ];
+
+const KINDS: { value: CampaignKind; label: string }[] = [
+  { value: "DISCOUNT", label: "Desconto (preço promocional digitado)" },
+  { value: "IPVA_INCLUDED", label: "A AL Motos paga o IPVA" },
+];
+
+const IPVA_DEFAULTS: Partial<CampaignInput> = {
+  label: "IPVA 2027 por nossa conta",
+  theme: "NATAL",
+  ipvaRate: 0.02,
+  ipvaYear: 2027,
+  legalNote:
+    "A AL Motos paga o IPVA 2027 das motos compradas no período da campanha. O compromisso vem escrito no recibo e no contrato.",
+};
 
 function dayMonth(iso: string) {
   const [, m, d] = iso.slice(0, 10).split("-");
@@ -70,6 +85,7 @@ const EMPTY: CampaignInput = {
   name: "",
   label: "Saldão",
   theme: "BLACK_NOVEMBER",
+  kind: "DISCOUNT",
   startsOn: "",
   endsOn: "",
 };
@@ -84,6 +100,8 @@ export default function CampanhasPage() {
   const [draft, setDraft] = useState<CampaignInput>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [ending, setEnding] = useState<Campaign | null>(null);
+  const [enrolling, setEnrolling] = useState(false);
+  const [enrollResult, setEnrollResult] = useState<EnrollResult | null>(null);
 
   const load = useCallback(() => {
     api.campaigns
@@ -121,7 +139,18 @@ export default function CampanhasPage() {
 
   const openEdit = (c: Campaign) => {
     setEditingId(c.id);
-    setDraft({ name: c.name, label: c.label, theme: c.theme, startsOn: c.startsOn, endsOn: c.endsOn });
+    setDraft({
+      name: c.name,
+      label: c.label,
+      theme: c.theme,
+      kind: c.kind ?? "DISCOUNT",
+      ipvaRate: c.ipvaRate ?? null,
+      ipvaYear: c.ipvaYear ?? null,
+      ipvaExemptMaxCc: c.ipvaExemptMaxCc ?? null,
+      legalNote: c.legalNote ?? null,
+      startsOn: c.startsOn,
+      endsOn: c.endsOn,
+    });
     setDialogOpen(true);
   };
 
@@ -155,7 +184,32 @@ export default function CampanhasPage() {
     }
   };
 
-  const valid = draft.name.trim() && draft.label.trim() && draft.startsOn && draft.endsOn && draft.endsOn >= draft.startsOn;
+  const enroll = async (id: string) => {
+    setEnrolling(true);
+    try {
+      const result = await api.campaigns.incluirPublicadas(id);
+      setEnrollResult(result);
+      toast.success(
+        `${result.enrolled} ${result.enrolled === 1 ? "moto entrou" : "motos entraram"}, ${result.updated} ${
+          result.updated === 1 ? "atualizada" : "atualizadas"
+        }.`,
+      );
+      load();
+    } catch (err) {
+      toast.error(errorMessage(err, "Não foi possível incluir as motos."));
+    } finally {
+      setEnrolling(false);
+    }
+  };
+
+  const isIpva = draft.kind === "IPVA_INCLUDED";
+  const valid =
+    draft.name.trim() &&
+    draft.label.trim() &&
+    draft.startsOn &&
+    draft.endsOn &&
+    draft.endsOn >= draft.startsOn &&
+    (!isIpva || (draft.ipvaRate && draft.ipvaRate > 0 && draft.ipvaYear));
 
   return (
     <div className="space-y-6">
@@ -204,6 +258,7 @@ export default function CampanhasPage() {
                 {c.vehicleCount === 1 ? "moto" : "motos"}
               </p>
               <p className="text-xs text-muted-foreground">
+                {c.kind === "IPVA_INCLUDED" ? `A AL Motos paga o IPVA ${c.ipvaYear ?? ""} · ` : ""}
                 {THEMES.find((t) => t.value === c.theme)?.label ?? c.theme}
               </p>
             </button>
@@ -221,7 +276,13 @@ export default function CampanhasPage() {
               </CardDescription>
             </div>
             {detail && detail.campaign.status !== "ENDED" && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {detail.campaign.kind === "IPVA_INCLUDED" && (
+                  <Button size="sm" onClick={() => enroll(detail.campaign.id)} disabled={enrolling}>
+                    {enrolling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Gift className="mr-2 h-4 w-4" />}
+                    Incluir todas as motos publicadas
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => openEdit(detail.campaign)}>
                   <Pencil className="mr-2 h-4 w-4" />
                   Editar
@@ -234,6 +295,35 @@ export default function CampanhasPage() {
             )}
           </CardHeader>
           <CardContent className="space-y-4">
+            {detail?.campaign.kind === "IPVA_INCLUDED" && (
+              <div className="rounded-lg border border-line bg-surface p-3 text-sm">
+                <p>
+                  O catálogo mostra o preço normal <strong>+ IPVA {detail.campaign.ipvaYear} estimado</strong> (FIPE ×{" "}
+                  {((detail.campaign.ipvaRate ?? 0) * 100).toLocaleString("pt-BR")}%, arredondado para cima de R$ 10 em
+                  R$ 10). Cada venda abre um compromisso em{" "}
+                  <Link href="/ipva" className="underline">
+                    IPVA a pagar
+                  </Link>
+                  .
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  Moto publicada depois entra sozinha. Motos em outra campanha no mesmo período (ex.: Natal com desconto)
+                  ficam de fora: quando ela acabar, clique de novo em &quot;Incluir todas&quot;.
+                </p>
+                {enrollResult && enrollResult.skipped.length > 0 && (
+                  <div className="mt-2">
+                    <p className="font-medium">Ficaram de fora no último clique:</p>
+                    <ul className="list-disc pl-5 text-muted-foreground">
+                      {enrollResult.skipped.map((item) => (
+                        <li key={item.vehicleId}>
+                          {item.label}: {item.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
             {loadingDetail || !detail ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : (
@@ -269,6 +359,9 @@ export default function CampanhasPage() {
                         <TableRow>
                           <TableHead>Moto</TableHead>
                           <TableHead>Na vitrine</TableHead>
+                          {detail.campaign.kind === "IPVA_INCLUDED" && (
+                            <TableHead className="text-right">IPVA</TableHead>
+                          )}
                           <TableHead className="text-right">Custo</TableHead>
                           <TableHead className="text-right">Margem</TableHead>
                           <TableHead className="text-right">Piso</TableHead>
@@ -299,6 +392,11 @@ export default function CampanhasPage() {
                                 <p className="text-xs text-muted-foreground">&quot;de&quot; declarado</p>
                               )}
                             </TableCell>
+                            {detail.campaign.kind === "IPVA_INCLUDED" && (
+                              <TableCell className="text-right">
+                                {item.ipvaAmount ? formatBRL(item.ipvaAmount) : "isenta"}
+                              </TableCell>
+                            )}
                             <TableCell className="text-right">{formatBRL(item.costBasis)}</TableCell>
                             <TableCell className={`text-right font-medium ${item.marginAtPromo >= 0 ? "text-green-600" : "text-red-600"}`}>
                               {formatBRL(item.marginAtPromo)}
@@ -341,6 +439,28 @@ export default function CampanhasPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
+              <Label>Tipo</Label>
+              <Select
+                value={draft.kind}
+                onValueChange={(v) => {
+                  const kind = v as CampaignKind;
+                  setDraft(kind === "IPVA_INCLUDED" && draft.kind !== kind ? { ...draft, ...IPVA_DEFAULTS, kind } : { ...draft, kind });
+                }}
+                disabled={editingId !== null && (detail?.summary.vehicles ?? 0) > 0}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KINDS.map((k) => (
+                    <SelectItem key={k.value} value={k.value}>
+                      {k.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="c-name">Nome</Label>
               <Input
                 id="c-name"
@@ -375,6 +495,59 @@ export default function CampanhasPage() {
                 </Select>
               </div>
             </div>
+            {isIpva && (
+              <div className="space-y-4 rounded-lg border border-line p-3">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="c-rate">Alíquota (%)</Label>
+                    <Input
+                      id="c-rate"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={draft.ipvaRate != null ? String(Math.round(draft.ipvaRate * 1000) / 10) : ""}
+                      onChange={(e) =>
+                        setDraft({ ...draft, ipvaRate: e.target.value ? Number(e.target.value) / 100 : null })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="c-year">Ano do IPVA</Label>
+                    <Input
+                      id="c-year"
+                      type="number"
+                      value={draft.ipvaYear ?? ""}
+                      onChange={(e) => setDraft({ ...draft, ipvaYear: e.target.value ? Number(e.target.value) : null })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="c-cc">Isenta até (cc)</Label>
+                    <Input
+                      id="c-cc"
+                      type="number"
+                      placeholder="vazio = todas"
+                      value={draft.ipvaExemptMaxCc ?? ""}
+                      onChange={(e) =>
+                        setDraft({ ...draft, ipvaExemptMaxCc: e.target.value ? Number(e.target.value) : null })
+                      }
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Confira a alíquota de motos na Sefaz-PE. Se sair a isenção de motos até 170cc, preencha &quot;Isenta
+                  até&quot;: essas motos deixam de somar IPVA no preço.
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="c-note">Letra pequena no catálogo</Label>
+                  <Input
+                    id="c-note"
+                    maxLength={400}
+                    value={draft.legalNote ?? ""}
+                    onChange={(e) => setDraft({ ...draft, legalNote: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="c-start">Primeiro dia</Label>

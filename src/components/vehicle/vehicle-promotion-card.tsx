@@ -86,20 +86,24 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
     setEditing(true);
   };
 
+  const selectedCampaign = campaigns?.find((c) => c.id === campaignId);
+  const ipvaMode = selectedCampaign?.kind === "IPVA_INCLUDED";
+  const isIpvaPromotion = promotion?.kind === "IPVA_INCLUDED";
+
   const margin = useMemo(
     () => (promoPrice != null && costBasis != null ? promoPrice - costBasis : null),
     [promoPrice, costBasis]
   );
-  const invalidPrice = promoPrice != null && regular != null && promoPrice >= regular;
+  const invalidPrice = !ipvaMode && promoPrice != null && regular != null && promoPrice >= regular;
   const belowFloor = promoPrice != null && floorPrice != null && promoPrice < floorPrice;
 
   const save = async () => {
-    if (!campaignId || promoPrice == null) return;
+    if (!campaignId || (!ipvaMode && promoPrice == null)) return;
     setSaving(true);
     try {
       await api.campaigns.definirPromocao(vehicleRef, {
         campaignId,
-        promoPrice,
+        promoPrice: ipvaMode ? null : promoPrice,
         floorPrice: floorPrice ?? null,
         declaredReferencePrice: since?.eligibleForReference ? null : declared ?? null,
         confirmReference: since?.eligibleForReference ? false : confirmDeclared,
@@ -165,6 +169,17 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Na vitrine</p>
+              {isIpvaPromotion ? (
+                <>
+                  <p className="font-semibold">{formatBRL(promotion.promoPrice)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Tabela {formatBRL(promotion.regularPrice)} + IPVA {promotion.ipvaYear}{" "}
+                    {promotion.ipvaAmount ? formatBRL(promotion.ipvaAmount) : "isenta (R$ 0)"}. Recalcula sozinho se o
+                    preço ou a FIPE mudarem.
+                  </p>
+                </>
+              ) : (
+              <>
               <p className="font-semibold">
                 {promotion.referencePrice != null ? (
                   <>
@@ -181,6 +196,8 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
                   `"De" declarado${promotion.createdBy ? ` por ${promotion.createdBy}` : ""}.`}
                 {!promotion.referenceSource && "Sem \"de/por\": o preço anterior não tem 30 dias comprovados."}
               </p>
+              </>
+              )}
             </div>
             {promotion.floorPrice != null && (
               <div>
@@ -190,10 +207,15 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
             )}
             {costBasis != null && (
               <div>
-                <p className="text-sm text-muted-foreground">Margem no preço da campanha</p>
-                <p className={`font-semibold ${promotion.promoPrice - costBasis >= 0 ? "text-green-600" : "text-red-600"}`}>
-                  {formatBRL(promotion.promoPrice - costBasis)}
+                <p className="text-sm text-muted-foreground">
+                  Margem no preço da campanha{isIpvaPromotion ? " (já sem o IPVA)" : ""}
                 </p>
+                {(() => {
+                  const value = promotion.promoPrice - costBasis - (isIpvaPromotion ? promotion.ipvaAmount ?? 0 : 0);
+                  return (
+                    <p className={`font-semibold ${value >= 0 ? "text-green-600" : "text-red-600"}`}>{formatBRL(value)}</p>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -228,6 +250,15 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
                   </SelectContent>
                 </Select>
               </div>
+              {ipvaMode ? (
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Preço da campanha</Label>
+                  <p className="text-sm">
+                    Calculado pelo sistema: preço normal {regular != null ? formatBRL(regular) : "—"} + IPVA{" "}
+                    {selectedCampaign?.ipvaYear} estimado (FIPE × {((selectedCampaign?.ipvaRate ?? 0) * 100).toLocaleString("pt-BR")}%).
+                  </p>
+                </div>
+              ) : (
               <div className="space-y-2">
                 <Label htmlFor="promoPrice">Preço da campanha</Label>
                 <CurrencyInput id="promoPrice" value={promoPrice} onValueChange={setPromoPrice} error={invalidPrice} />
@@ -237,6 +268,7 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
                 </p>
                 {invalidPrice && <p className="text-xs text-red-600">Precisa ser menor que o preço normal.</p>}
               </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="floorPrice">Piso do balcão (opcional, interno)</Label>
                 <CurrencyInput id="floorPrice" value={floorPrice} onValueChange={setFloorPrice} />
@@ -246,6 +278,7 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
               </div>
             </div>
 
+            {!ipvaMode && (
             <div className="rounded-lg border border-line p-3 text-sm">
               {since?.eligibleForReference ? (
                 <p>
@@ -280,6 +313,7 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
                 </div>
               )}
             </div>
+            )}
 
             <div className="flex flex-wrap justify-end gap-2">
               {promotion && (
@@ -293,7 +327,11 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
               <Button
                 onClick={save}
                 disabled={
-                  saving || !campaignId || promoPrice == null || invalidPrice || (declared != null && !confirmDeclared)
+                  saving ||
+                  !campaignId ||
+                  (!ipvaMode && promoPrice == null) ||
+                  invalidPrice ||
+                  (!ipvaMode && declared != null && !confirmDeclared)
                 }
               >
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

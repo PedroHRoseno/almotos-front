@@ -51,9 +51,16 @@ export function SalesContractPdf({ draft, logoSrc }: { draft: DocumentDraft; log
         {`A entrega e a tradição da posse ocorrem em ${STORE.cityLine}, na data deste contrato. A partir daí correm por conta do COMPRADOR os riscos da coisa, o uso, o licenciamento e a transferência do registro perante o órgão de trânsito, no prazo legal.`}
       </Clause>
       <Clause index={6} title="Dos débitos">
-        A VENDEDORA declara não ter conhecimento, até a data da entrega, de ônus que impeça a venda. Multas, tributos e encargos posteriores à entrega ficam a cargo do COMPRADOR. A transferência no Detran não se opera por este contrato e depende do comprador.
+        {`A VENDEDORA declara não ter conhecimento, até a data da entrega, de ônus que impeça a venda. Multas, tributos e encargos posteriores à entrega ficam a cargo do COMPRADOR${
+          draft.ipvaYear ? `, ressalvado o IPVA ${draft.ipvaYear} tratado na cláusula 7` : ""
+        }. A transferência no Detran não se opera por este contrato e depende do comprador.`}
       </Clause>
-      <Clause index={7} title="Do foro">
+      {draft.ipvaYear ? (
+        <Clause index={7} title={`Do IPVA ${draft.ipvaYear}`}>
+          {`A VENDEDORA se compromete a pagar o IPVA ${draft.ipvaYear} do veículo objeto deste contrato até a data de vencimento fixada pela Secretaria da Fazenda, conforme a campanha "A AL Motos paga seu IPVA ${draft.ipvaYear}". O COMPRADOR deve informar à VENDEDORA qualquer guia ou aviso de cobrança que receber.`}
+        </Clause>
+      ) : null}
+      <Clause index={draft.ipvaYear ? 8 : 7} title="Do foro">
         {`As partes elegem o foro da Comarca de ${STORE.city}, Estado de ${STORE.stateName}, para dirimir controvérsia oriunda deste contrato.`}
       </Clause>
 

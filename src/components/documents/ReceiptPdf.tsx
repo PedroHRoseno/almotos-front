@@ -35,6 +35,11 @@ export function ReceiptPdf({ draft, logoSrc }: { draft: DocumentDraft; logoSrc?:
       <Text style={styles.intro} hyphenationCallback={(word) => [word]}>
         {body}
       </Text>
+      {draft.ipvaYear ? (
+        <Text style={styles.intro} hyphenationCallback={(word) => [word]}>
+          {`Compromisso da loja: ${STORE.legalName} se compromete a pagar o IPVA ${draft.ipvaYear} deste veículo até o vencimento, conforme a campanha "A AL Motos paga seu IPVA ${draft.ipvaYear}".`}
+        </Text>
+      ) : null}
 
       <View style={{ width: "55%", marginLeft: "auto" }} wrap={false}>
         <View style={styles.signLine} />
@@ -52,6 +57,9 @@ export function ReceiptPdf({ draft, logoSrc }: { draft: DocumentDraft; logoSrc?:
           {`Veículo: ${draft.vehicle.brandModel} · placa ${draft.vehicle.licensePlate}`}
         </Text>
         <Text style={styles.partyLine}>{`Pagamento: ${draft.paymentMethod}`}</Text>
+        {draft.ipvaYear ? (
+          <Text style={styles.partyLine}>{`IPVA ${draft.ipvaYear}: pago pela AL Motos até o vencimento`}</Text>
+        ) : null}
         <Text style={styles.partyLine}>{`${STORE.cityLine}, ${draft.dateLabel}`}</Text>
         <View style={{ width: "70%" }}>
           <View style={styles.signLine} />

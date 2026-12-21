@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bike, TrendingUp, Users, DollarSign, Repeat, Info, Wrench } from "lucide-react";
+import Link from "next/link";
+import { Bike, TrendingUp, Users, DollarSign, Repeat, Info, Wrench, Gift } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Tooltip,
@@ -11,7 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { useDashboard } from "@/contexts/DashboardContext";
-import type { Dashboard } from "@/types";
+import type { Dashboard, IpvaSummary } from "@/types";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -24,6 +25,11 @@ export default function DashboardPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const { refreshTrigger } = useDashboard();
+  const [ipva, setIpva] = useState<IpvaSummary | null>(null);
+
+  useEffect(() => {
+    api.ipva.resumo().then(setIpva).catch(() => setIpva(null));
+  }, [refreshTrigger]);
 
   useEffect(() => {
     setLoading(true);
@@ -132,6 +138,29 @@ export default function DashboardPage() {
           Bem-vindo ao sistema de gerenciamento de motos AlMotos.
         </p>
       </div>
+
+      {ipva && ipva.pending > 0 && (
+        <Link
+          href="/ipva"
+          className={`flex items-center gap-3 rounded-xl border p-4 text-sm transition-colors hover:bg-surface ${
+            ipva.dueSoon > 0 ? "border-amber-500/60" : "border-line"
+          }`}
+        >
+          <Gift className="h-5 w-5 shrink-0 text-brand" />
+          <span>
+            <strong>
+              {ipva.pending} IPVA{ipva.pending === 1 ? "" : "s"} a pagar
+            </strong>{" "}
+            pela campanha ({new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(ipva.pendingAmount)}
+            ).
+            {ipva.overdue > 0
+              ? ` ${ipva.overdue} já venceu.`
+              : ipva.dueSoon > 0
+                ? ` ${ipva.dueSoon} vence${ipva.dueSoon === 1 ? "" : "m"} em até 15 dias.`
+                : ""}
+          </span>
+        </Link>
+      )}
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">
         {stats.map((stat) => (
