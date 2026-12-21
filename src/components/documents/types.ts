@@ -42,4 +42,6 @@ export interface DocumentDraft {
   installments: DocumentInstallmentView[];
   /** Campanha "a AL Motos paga seu IPVA": ano do IPVA que a loja se compromete a pagar. */
   ipvaYear?: number | null;
+  /** O compromisso inclui o licenciamento anual. */
+  ipvaIncludesLicensing?: boolean;
 }

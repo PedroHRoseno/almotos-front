@@ -122,8 +122,8 @@ export function DocumentosWorkspace() {
   const [vehiclesLoading, setVehiclesLoading] = useState(false);
   const [contactsLoading, setContactsLoading] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
-  // Ano do IPVA que a loja prometeu pagar nesta moto (compromisso já aberto ou campanha ativa).
-  const [ipvaYear, setIpvaYear] = useState<number | null>(null);
+  // O que a loja prometeu pagar nesta moto (compromisso já aberto ou campanha ativa).
+  const [ipva, setIpva] = useState<{ ipvaYear: number; includesLicensing?: boolean } | null>(null);
   const [contact, setContact] = useState<PartnerDetail | null>(null);
   const [vehicleError, setVehicleError] = useState<string | null>(null);
   const [contactError, setContactError] = useState<string | null>(null);
@@ -274,22 +274,23 @@ export function DocumentosWorkspace() {
 
   useEffect(() => {
     if (!vehicle) {
-      setIpvaYear(null);
+      setIpva(null);
       return;
     }
     const promo = vehicle.promotion;
     const fromCampaign =
       promo?.kind === "IPVA_INCLUDED" && promo.status === "ACTIVE" && (promo.ipvaAmount ?? 0) > 0
-        ? promo.ipvaYear ?? null
+        && promo.ipvaYear
+        ? { ipvaYear: promo.ipvaYear, includesLicensing: promo.includesLicensing }
         : null;
     let cancelled = false;
     api.ipva
       .porVenda({ vehicleId: vehicle.id })
       .then((row) => {
-        if (!cancelled) setIpvaYear(row?.ipvaYear ?? fromCampaign);
+        if (!cancelled) setIpva(row ?? fromCampaign);
       })
       .catch(() => {
-        if (!cancelled) setIpvaYear(fromCampaign);
+        if (!cancelled) setIpva(fromCampaign);
       });
     return () => {
       cancelled = true;
@@ -406,7 +407,10 @@ export function DocumentosWorkspace() {
   );
   const isDebt = DEBT_KINDS.includes(kind);
   const lockedByReceivable = Boolean(receivable) && isDebt;
-  const fullDraft = useMemo(() => ({ ...draft, ipvaYear }), [draft, ipvaYear]);
+  const fullDraft = useMemo(
+    () => ({ ...draft, ipvaYear: ipva?.ipvaYear ?? null, ipvaIncludesLicensing: !!ipva?.includesLicensing }),
+    [draft, ipva]
+  );
   const previewDraft = useDebouncedValue(fullDraft, 350);
 
   return (

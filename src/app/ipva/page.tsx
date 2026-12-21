@@ -24,6 +24,7 @@ import { api } from "@/lib/api";
 import { todayLocalIso } from "@/lib/documents";
 import { formatBRL, formatStoredPhone } from "@/lib/masks";
 import type { IpvaCommitment, IpvaCommitmentStatus, IpvaSummary } from "@/types";
+import { ipvaDebts } from "@/lib/ipva";
 
 const FILTERS: { value: IpvaCommitmentStatus; label: string }[] = [
   { value: "PENDING", label: "A pagar" },
@@ -117,7 +118,7 @@ export default function IpvaPage() {
           IPVA a pagar
         </h1>
         <p className="text-sm text-muted-foreground">
-          O IPVA que a loja prometeu pagar nas vendas da campanha. Cada venda entra aqui com o valor estimado; ao pagar,
+          O IPVA (e o licenciamento, quando prometido) que a loja vai pagar nas vendas da campanha. Cada venda entra aqui com o valor estimado; ao pagar,
           o valor real vira custo da moto e sai no fluxo de caixa.
         </p>
       </div>
@@ -192,7 +193,7 @@ export default function IpvaPage() {
                           {row.vehicleLabel}
                         </Link>
                         <p className="text-xs text-muted-foreground">
-                          IPVA {row.ipvaYear}
+                          {ipvaDebts(row.ipvaYear, row.includesLicensing)}
                           {row.saleId ? ` · venda #${row.saleId}` : row.exchangeId ? ` · troca #${row.exchangeId}` : ""}
                         </p>
                       </TableCell>
@@ -258,9 +259,9 @@ export default function IpvaPage() {
       <Dialog open={paying !== null} onOpenChange={(open) => !open && setPaying(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Pagar IPVA {paying?.ipvaYear}</DialogTitle>
+            <DialogTitle>Pagar {ipvaDebts(paying?.ipvaYear, paying?.includesLicensing)}</DialogTitle>
             <DialogDescription>
-              {paying?.vehicleLabel}. Informe o valor real da guia: ele substitui o estimado no custo da moto e sai no
+              {paying?.vehicleLabel}. Informe o valor real {paying?.includesLicensing ? "do IPVA somado ao licenciamento" : "da guia"}: ele substitui o estimado no custo da moto e sai no
               fluxo de caixa como &quot;Custo de moto&quot;.
             </DialogDescription>
           </DialogHeader>

@@ -4,6 +4,7 @@ import { Text, View } from "@react-pdf/renderer";
 import { STORE } from "@/lib/documents";
 import type { DocumentDraft } from "./types";
 import { Parties, PdfShell, Specs, styles, vehicleRows } from "./pdf-theme";
+import { ipvaDebts, ipvaPromise } from "@/lib/ipva";
 
 function moneyLine(draft: DocumentDraft): string {
   if (!draft.amountWords) return draft.amountLabel;
@@ -37,7 +38,7 @@ export function ReceiptPdf({ draft, logoSrc }: { draft: DocumentDraft; logoSrc?:
       </Text>
       {draft.ipvaYear ? (
         <Text style={styles.intro} hyphenationCallback={(word) => [word]}>
-          {`Compromisso da loja: ${STORE.legalName} se compromete a pagar o IPVA ${draft.ipvaYear} deste veículo até o vencimento, conforme a campanha "A AL Motos paga seu IPVA ${draft.ipvaYear}".`}
+          {`Compromisso da loja: ${STORE.legalName} ${ipvaPromise(draft.ipvaYear, draft.ipvaIncludesLicensing)}`}
         </Text>
       ) : null}
 
@@ -58,7 +59,7 @@ export function ReceiptPdf({ draft, logoSrc }: { draft: DocumentDraft; logoSrc?:
         </Text>
         <Text style={styles.partyLine}>{`Pagamento: ${draft.paymentMethod}`}</Text>
         {draft.ipvaYear ? (
-          <Text style={styles.partyLine}>{`IPVA ${draft.ipvaYear}: pago pela AL Motos até o vencimento`}</Text>
+          <Text style={styles.partyLine}>{`${ipvaDebts(draft.ipvaYear, draft.ipvaIncludesLicensing)}: pago pela AL Motos até o vencimento`}</Text>
         ) : null}
         <Text style={styles.partyLine}>{`${STORE.cityLine}, ${draft.dateLabel}`}</Text>
         <View style={{ width: "70%" }}>

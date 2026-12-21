@@ -235,6 +235,8 @@ export interface Campaign {
   ipvaRate?: number | null;
   ipvaYear?: number | null;
   ipvaExemptMaxCc?: number | null;
+  /** Licenciamento anual que a loja também paga (R$). Vazio = só o IPVA. */
+  licensingFee?: number | null;
   legalNote?: string | null;
   startsOn: string;
   endsOn: string;
@@ -253,6 +255,8 @@ export interface CampaignInput {
   ipvaRate?: number | null;
   ipvaYear?: number | null;
   ipvaExemptMaxCc?: number | null;
+  /** Licenciamento anual que a loja também paga (R$). Vazio = só o IPVA. */
+  licensingFee?: number | null;
   legalNote?: string | null;
   startsOn: string;
   endsOn: string;
@@ -274,9 +278,10 @@ export interface VehiclePromotion {
   /** HISTORY: comprovado pelo histórico. DECLARED: declarado por alguém no painel. */
   referenceSource?: "HISTORY" | "DECLARED" | null;
   floorPrice?: number | null;
-  /** IPVA estimado somado ao preço (campanha de IPVA). */
+  /** Total somado ao preço na campanha de IPVA (IPVA + licenciamento, se a campanha cobrir). */
   ipvaAmount?: number | null;
   ipvaYear?: number | null;
+  includesLicensing?: boolean;
   createdBy?: string | null;
 }
 
@@ -357,6 +362,8 @@ export interface IpvaCommitment {
   exchangeId?: number | null;
   campaignName?: string | null;
   ipvaYear: number;
+  /** A loja prometeu IPVA + licenciamento nesta venda. */
+  includesLicensing?: boolean;
   estimatedAmount: number;
   dueDate?: string | null;
   /** Dias até vencer (negativo = vencido). */

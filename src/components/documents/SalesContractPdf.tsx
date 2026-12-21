@@ -4,6 +4,7 @@ import { Text, View } from "@react-pdf/renderer";
 import { STORE } from "@/lib/documents";
 import type { DocumentDraft } from "./types";
 import { Clause, Parties, PdfShell, Signatures, Specs, styles, vehicleRows } from "./pdf-theme";
+import { ipvaDebts, ipvaPromise } from "@/lib/ipva";
 
 function priceClause(draft: DocumentDraft): string {
   const payment = `Forma de pagamento declarada: ${draft.paymentMethod}.`;
@@ -48,16 +49,18 @@ export function SalesContractPdf({ draft, logoSrc }: { draft: DocumentDraft; log
         Por se tratar de veículo usado, a VENDEDORA responde por vício oculto que torne o bem impróprio ao uso, pelo prazo de 90 (noventa) dias contados da entrega, quando a relação for de consumo, nos termos do art. 26, II, do Código de Defesa do Consumidor. Não integram essa garantia o desgaste natural, a quilometragem de uso, avarias aparentes já verificadas nem danos de mau uso, acidente ou alteração ocorridos depois da entrega.
       </Clause>
       <Clause index={5} title="Da entrega">
-        {`A entrega e a tradição da posse ocorrem em ${STORE.cityLine}, na data deste contrato. A partir daí correm por conta do COMPRADOR os riscos da coisa, o uso, o licenciamento e a transferência do registro perante o órgão de trânsito, no prazo legal.`}
+        {`A entrega e a tradição da posse ocorrem em ${STORE.cityLine}, na data deste contrato. A partir daí correm por conta do COMPRADOR os riscos da coisa, o uso, o licenciamento${
+          draft.ipvaYear && draft.ipvaIncludesLicensing ? ` (exceto o de ${draft.ipvaYear}, tratado na cláusula 7)` : ""
+        } e a transferência do registro perante o órgão de trânsito, no prazo legal.`}
       </Clause>
       <Clause index={6} title="Dos débitos">
         {`A VENDEDORA declara não ter conhecimento, até a data da entrega, de ônus que impeça a venda. Multas, tributos e encargos posteriores à entrega ficam a cargo do COMPRADOR${
-          draft.ipvaYear ? `, ressalvado o IPVA ${draft.ipvaYear} tratado na cláusula 7` : ""
+          draft.ipvaYear ? `, ressalvado o ${ipvaDebts(draft.ipvaYear, draft.ipvaIncludesLicensing)} tratado na cláusula 7` : ""
         }. A transferência no Detran não se opera por este contrato e depende do comprador.`}
       </Clause>
       {draft.ipvaYear ? (
-        <Clause index={7} title={`Do IPVA ${draft.ipvaYear}`}>
-          {`A VENDEDORA se compromete a pagar o IPVA ${draft.ipvaYear} do veículo objeto deste contrato até a data de vencimento fixada pela Secretaria da Fazenda, conforme a campanha "A AL Motos paga seu IPVA ${draft.ipvaYear}". O COMPRADOR deve informar à VENDEDORA qualquer guia ou aviso de cobrança que receber.`}
+        <Clause index={7} title={`Do ${ipvaDebts(draft.ipvaYear, draft.ipvaIncludesLicensing)}`}>
+          {`A VENDEDORA ${ipvaPromise(draft.ipvaYear, draft.ipvaIncludesLicensing)} O COMPRADOR deve informar à VENDEDORA qualquer guia ou aviso de cobrança que receber.`}
         </Clause>
       ) : null}
       <Clause index={draft.ipvaYear ? 8 : 7} title="Do foro">

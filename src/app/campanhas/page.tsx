@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Gift, Loader2, Megaphone, Pencil, Plus, Square } from "lucide-react";
@@ -38,6 +39,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { api } from "@/lib/api";
 import { formatBRL } from "@/lib/masks";
 import type { Campaign, CampaignDetail, CampaignInput, CampaignKind, CampaignTheme, EnrollResult } from "@/types";
+import { ipvaDebts } from "@/lib/ipva";
 
 const STATUS: Record<Campaign["status"], { label: string; variant: "success" | "warning" | "outline" }> = {
   ACTIVE: { label: "Ativa", variant: "success" },
@@ -54,16 +56,27 @@ const THEMES: { value: CampaignTheme; label: string }[] = [
 
 const KINDS: { value: CampaignKind; label: string }[] = [
   { value: "DISCOUNT", label: "Desconto (preço promocional digitado)" },
-  { value: "IPVA_INCLUDED", label: "A AL Motos paga o IPVA" },
+  { value: "IPVA_INCLUDED", label: "A AL Motos paga o IPVA (e o licenciamento)" },
 ];
 
+/**
+ * Licenciamento 2027 estimado: R$ 138,98 (2025) corrigido pelo IPCA de 12 meses até novembro
+ * (4,46% e 4,82%), a regra da Lei 7.550/1977. O Detran-PE publica o valor oficial em janeiro.
+ */
+const LICENSING_FEE_2027 = 152.18;
+
+const LICENSING_DEFAULTS: Partial<CampaignInput> = {
+  label: "IPVA e licenciamento 2027 pagos",
+  licensingFee: LICENSING_FEE_2027,
+  legalNote:
+    "A AL Motos paga o IPVA e o licenciamento 2027 das motos compradas no período da campanha. Não inclui multas, seguro obrigatório e transferência.",
+};
+
 const IPVA_DEFAULTS: Partial<CampaignInput> = {
-  label: "IPVA 2027 por nossa conta",
   theme: "NATAL",
   ipvaRate: 0.02,
   ipvaYear: 2027,
-  legalNote:
-    "A AL Motos paga o IPVA 2027 das motos compradas no período da campanha. O compromisso vem escrito no recibo e no contrato.",
+  ...LICENSING_DEFAULTS,
 };
 
 function dayMonth(iso: string) {
@@ -147,6 +160,7 @@ export default function CampanhasPage() {
       ipvaRate: c.ipvaRate ?? null,
       ipvaYear: c.ipvaYear ?? null,
       ipvaExemptMaxCc: c.ipvaExemptMaxCc ?? null,
+      licensingFee: c.licensingFee ?? null,
       legalNote: c.legalNote ?? null,
       startsOn: c.startsOn,
       endsOn: c.endsOn,
@@ -258,7 +272,7 @@ export default function CampanhasPage() {
                 {c.vehicleCount === 1 ? "moto" : "motos"}
               </p>
               <p className="text-xs text-muted-foreground">
-                {c.kind === "IPVA_INCLUDED" ? `A AL Motos paga o IPVA ${c.ipvaYear ?? ""} · ` : ""}
+                {c.kind === "IPVA_INCLUDED" ? `A AL Motos paga ${ipvaDebts(c.ipvaYear, !!c.licensingFee)} · ` : ""}
                 {THEMES.find((t) => t.value === c.theme)?.label ?? c.theme}
               </p>
             </button>
@@ -298,9 +312,10 @@ export default function CampanhasPage() {
             {detail?.campaign.kind === "IPVA_INCLUDED" && (
               <div className="rounded-lg border border-line bg-surface p-3 text-sm">
                 <p>
-                  O catálogo mostra o preço normal <strong>+ IPVA {detail.campaign.ipvaYear} estimado</strong> (FIPE ×{" "}
-                  {((detail.campaign.ipvaRate ?? 0) * 100).toLocaleString("pt-BR")}%, arredondado para cima de R$ 10 em
-                  R$ 10). Cada venda abre um compromisso em{" "}
+                  O catálogo mostra o preço normal <strong>+ {ipvaDebts(detail.campaign.ipvaYear, !!detail.campaign.licensingFee)}</strong> (FIPE ×{" "}
+                  {((detail.campaign.ipvaRate ?? 0) * 100).toLocaleString("pt-BR")}%
+                  {detail.campaign.licensingFee ? ` + ${formatBRL(detail.campaign.licensingFee)} de licenciamento` : ""},
+                  arredondado para cima de R$ 10 em R$ 10; elétrica não paga IPVA). Cada venda abre um compromisso em{" "}
                   <Link href="/ipva" className="underline">
                     IPVA a pagar
                   </Link>
@@ -360,7 +375,7 @@ export default function CampanhasPage() {
                           <TableHead>Moto</TableHead>
                           <TableHead>Na vitrine</TableHead>
                           {detail.campaign.kind === "IPVA_INCLUDED" && (
-                            <TableHead className="text-right">IPVA</TableHead>
+                            <TableHead className="text-right">{detail.campaign.licensingFee ? "IPVA + licenc." : "IPVA"}</TableHead>
                           )}
                           <TableHead className="text-right">Custo</TableHead>
                           <TableHead className="text-right">Margem</TableHead>
@@ -534,9 +549,34 @@ export default function CampanhasPage() {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Confira a alíquota de motos na Sefaz-PE. Se sair a isenção de motos até 170cc, preencha &quot;Isenta
+                  Em PE, moto a partir de 50cc paga 2%. Se sair a isenção das motos pequenas, preencha &quot;Isenta
                   até&quot;: essas motos deixam de somar IPVA no preço.
                 </p>
+                <div className="space-y-2">
+                  <Label htmlFor="c-licensing">Licenciamento (R$)</Label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CurrencyInput
+                      id="c-licensing"
+                      className="max-w-40"
+                      value={draft.licensingFee ?? null}
+                      onValueChange={(value) => setDraft({ ...draft, licensingFee: value || null })}
+                    />
+                    {!draft.licensingFee && draft.ipvaYear === 2027 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDraft({ ...draft, ...LICENSING_DEFAULTS })}
+                      >
+                        Incluir licenciamento 2027
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Vazio = a loja paga só o IPVA. Para 2027 a estimativa é {formatBRL(LICENSING_FEE_2027)}; confira quando o
+                    Detran-PE publicar a tabela. Mudar aqui refaz os preços; vendas já feitas ficam com o que foi prometido.
+                  </p>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="c-note">Letra pequena no catálogo</Label>
                   <Input

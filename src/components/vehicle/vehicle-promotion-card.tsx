@@ -19,6 +19,7 @@ import {
 import { api } from "@/lib/api";
 import { formatBRL } from "@/lib/masks";
 import type { Campaign, Vehicle } from "@/types";
+import { ipvaDebts } from "@/lib/ipva";
 
 const STATUS_LABEL: Record<string, string> = {
   ACTIVE: "Ativa",
@@ -173,7 +174,7 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
                 <>
                   <p className="font-semibold">{formatBRL(promotion.promoPrice)}</p>
                   <p className="text-xs text-muted-foreground">
-                    Tabela {formatBRL(promotion.regularPrice)} + IPVA {promotion.ipvaYear}{" "}
+                    Tabela {formatBRL(promotion.regularPrice)} + {ipvaDebts(promotion.ipvaYear, promotion.includesLicensing)}{" "}
                     {promotion.ipvaAmount ? formatBRL(promotion.ipvaAmount) : "isenta (R$ 0)"}. Recalcula sozinho se o
                     preço ou a FIPE mudarem.
                   </p>
@@ -208,7 +209,7 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
             {costBasis != null && (
               <div>
                 <p className="text-sm text-muted-foreground">
-                  Margem no preço da campanha{isIpvaPromotion ? " (já sem o IPVA)" : ""}
+                  Margem no preço da campanha{isIpvaPromotion ? " (já sem IPVA e taxas)" : ""}
                 </p>
                 {(() => {
                   const value = promotion.promoPrice - costBasis - (isIpvaPromotion ? promotion.ipvaAmount ?? 0 : 0);
@@ -254,8 +255,10 @@ export function VehiclePromotionCard({ vehicle, vehicleRef, costBasis, readOnly,
                 <div className="space-y-2 md:col-span-2">
                   <Label>Preço da campanha</Label>
                   <p className="text-sm">
-                    Calculado pelo sistema: preço normal {regular != null ? formatBRL(regular) : "—"} + IPVA{" "}
-                    {selectedCampaign?.ipvaYear} estimado (FIPE × {((selectedCampaign?.ipvaRate ?? 0) * 100).toLocaleString("pt-BR")}%).
+                    Calculado pelo sistema: preço normal {regular != null ? formatBRL(regular) : "—"} +{" "}
+                    {ipvaDebts(selectedCampaign?.ipvaYear, !!selectedCampaign?.licensingFee)} (FIPE ×{" "}
+                    {((selectedCampaign?.ipvaRate ?? 0) * 100).toLocaleString("pt-BR")}%
+                    {selectedCampaign?.licensingFee ? ` + ${formatBRL(selectedCampaign.licensingFee)}` : ""}).
                   </p>
                 </div>
               ) : (
